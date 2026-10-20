@@ -61,6 +61,13 @@ class HabitRepository(private val dao: HabitDao) {
         ).also { dao.updateHabit(it) }
     }
 
+    /** Name, question and type. Answers are neutral outcomes, so changing the type needs no data change. */
+    suspend fun updateDetails(habitId: Long, name: String, question: String, mode: HabitMode): Habit? {
+        val habit = dao.getHabit(habitId) ?: return null
+        return habit.copy(name = name.trim(), question = question.trim(), mode = mode)
+            .also { dao.updateHabit(it) }
+    }
+
     /** Remembers when a reminder last came due, so tapering counts from it. */
     suspend fun markReminded(habitId: Long, date: LocalDate): Habit? {
         val habit = dao.getHabit(habitId) ?: return null

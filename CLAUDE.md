@@ -105,7 +105,8 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 2. **Add / edit habit**: name, question text, mode (DO or AVOID), reminder on/off, time, weekdays.
 3. **Habit detail**: stats, **history calendar** (month view, tap a day to set yes / no / clear; goes back 36
    months, may precede the habit's creation date so real history can be back-filled; future days are locked and
-   archived habits are frozen at their archive date), longest streaks, collapsed reminder editor, archive / delete.
+   archived habits are frozen at their archive date), collapsed reminder editor, an **Edit habit** button
+   (name, question and type; same form as creating one) below it, and archive / delete.
 4. **Leaderboard**: ranked streaks and totals across habits.
 5. **Weekly review**: unanswered days to fill in.
 

@@ -104,7 +104,9 @@ fun HabitsScreen(viewModel: HabitsViewModel, onOpenHabit: (Long) -> Unit) {
     }
 
     if (showAdd) {
-        AddHabitDialog(
+        HabitFormDialog(
+            title = "New habit",
+            confirmLabel = "Add",
             onDismiss = { showAdd = false },
             onConfirm = { name, question, mode ->
                 viewModel.addHabit(name, question, mode)
@@ -172,18 +174,24 @@ private fun AnswerButton(label: String, selected: Boolean, onClick: () -> Unit) 
     else OutlinedButton(onClick = onClick) { Text(label) }
 }
 
+/** Shared by "new habit" and "edit habit". */
 @Composable
-private fun AddHabitDialog(
+fun HabitFormDialog(
+    title: String,
+    confirmLabel: String,
     onDismiss: () -> Unit,
     onConfirm: (name: String, question: String, mode: HabitMode) -> Unit,
+    initialName: String = "",
+    initialQuestion: String = "",
+    initialMode: HabitMode = HabitMode.DO,
 ) {
-    var name by remember { mutableStateOf("") }
-    var question by remember { mutableStateOf("") }
-    var mode by remember { mutableStateOf(HabitMode.DO) }
+    var name by remember { mutableStateOf(initialName) }
+    var question by remember { mutableStateOf(initialQuestion) }
+    var mode by remember { mutableStateOf(initialMode) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New habit") },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
@@ -197,7 +205,7 @@ private fun AddHabitDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name, question, mode) }, enabled = name.isNotBlank()) { Text("Add") }
+            TextButton(onClick = { onConfirm(name, question, mode) }, enabled = name.isNotBlank()) { Text(confirmLabel) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

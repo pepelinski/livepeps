@@ -47,6 +47,13 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun editHabit(habitId: Long, name: String, question: String, mode: HabitMode) {
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            repository.updateDetails(habitId, name, question.ifBlank { defaultQuestion(mode) }, mode)
+        }
+    }
+
     /**
      * Yes is always a successful day, for both modes. AVOID questions are worded so that yes means
      * "I avoided it". Answering the same thing again clears the day.

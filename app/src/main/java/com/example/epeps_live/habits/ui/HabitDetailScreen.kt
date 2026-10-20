@@ -67,6 +67,7 @@ fun HabitDetailScreen(
     onBack: () -> Unit,
     onSetReminder: (ReminderSettings) -> Unit,
     onSetOutcome: (LocalDate, Outcome?) -> Unit,
+    onEdit: (name: String, question: String, mode: HabitMode) -> Unit,
     onTestNotification: () -> Unit,
     onSetArchived: (Boolean) -> Unit,
     onDelete: () -> Unit,
@@ -89,6 +90,7 @@ fun HabitDetailScreen(
         val stats = item.stats
         var confirmArchive by rememberSaveable { mutableStateOf(false) }
         var confirmDelete by rememberSaveable { mutableStateOf(false) }
+        var showEdit by rememberSaveable { mutableStateOf(false) }
 
         Column(
             Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
@@ -131,6 +133,10 @@ fun HabitDetailScreen(
                 ReminderCard(habit, onSetReminder, onTestNotification)
             }
 
+            OutlinedButton(onClick = { showEdit = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Edit habit")
+            }
+
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (habit.archived) {
                     OutlinedButton(
@@ -150,6 +156,20 @@ fun HabitDetailScreen(
             }
         }
 
+        if (showEdit) {
+            HabitFormDialog(
+                title = "Edit habit",
+                confirmLabel = "Save",
+                initialName = habit.name,
+                initialQuestion = habit.question,
+                initialMode = habit.mode,
+                onDismiss = { showEdit = false },
+                onConfirm = { name, question, mode ->
+                    onEdit(name, question, mode)
+                    showEdit = false
+                },
+            )
+        }
         if (confirmArchive) {
             AlertDialog(
                 onDismissRequest = { confirmArchive = false },
