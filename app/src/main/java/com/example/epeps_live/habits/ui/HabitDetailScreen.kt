@@ -104,20 +104,6 @@ fun HabitDetailScreen(
                 )
             }
 
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatRow(
-                        if (habit.mode == HabitMode.AVOID) "Days without" else "Current streak",
-                        stats.currentStreak.toString(),
-                    )
-                    StatRow("Best streak", stats.bestStreak.toString())
-                    StatRow("Days answered yes", stats.totalSuccess.toString())
-                    StatRow("Days answered no", stats.totalFailure.toString())
-                    StatRow("Unanswered days", stats.unansweredDays.toString())
-                    StatRow("Tracking since", habit.createdAt.format(dateFormat))
-                }
-            }
-
             Text("History", style = MaterialTheme.typography.titleMedium)
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -126,19 +112,25 @@ fun HabitDetailScreen(
                 }
             }
 
-            val runs = stats.runs.filter { it.length > 0 }.sortedByDescending { it.length }.take(10)
-            if (runs.isNotEmpty()) {
-                Text("Longest streaks", style = MaterialTheme.typography.titleMedium)
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        runs.forEach { run ->
-                            val range = "${run.start.format(dateFormat)} - ${run.end.format(dateFormat)}"
-                            StatRow(
-                                label = if (run.running && !habit.archived) "$range (running)" else range,
-                                value = "${run.length} days",
-                            )
-                        }
+            // Never more than five rows: current, the three longest, and the total.
+            Text("Streaks", style = MaterialTheme.typography.titleMedium)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatRow(
+                        if (habit.mode == HabitMode.AVOID) "Days without" else "Current streak",
+                        "${stats.currentStreak} days",
+                    )
+                    val longest = stats.runs.filter { it.length > 0 }.sortedByDescending { it.length }.take(3)
+                    val ranks = listOf("Longest streak", "2nd longest", "3rd longest")
+                    longest.forEachIndexed { index, run ->
+                        val range = "${run.start.format(dateFormat)} - ${run.end.format(dateFormat)}"
+                        StatRow(
+                            label = ranks[index],
+                            value = "${run.length} days",
+                            sublabel = if (run.running && !habit.archived) "$range (running)" else range,
+                        )
                     }
+                    StatRow("Total days yes", "${stats.yesDays} days")
                 }
             }
 
@@ -359,9 +351,14 @@ private fun DayPicker(mask: Int, onChange: (Int) -> Unit) {
 }
 
 @Composable
-private fun StatRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+private fun StatRow(label: String, value: String, sublabel: String? = null) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            if (sublabel != null) {
+                Text(sublabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         Text(value, style = MaterialTheme.typography.titleSmall)
     }
 }

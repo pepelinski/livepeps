@@ -1,6 +1,5 @@
 package com.example.epeps_live.habits.domain
 
-import com.example.epeps_live.habits.data.HabitMode
 import com.example.epeps_live.habits.data.Outcome
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -16,76 +15,48 @@ data class StreakRun(
 data class HabitStats(
     val currentStreak: Int,
     val bestStreak: Int,
-    val totalSuccess: Int,
-    val totalFailure: Int,
+    /** Days counted as yes: answered yes plus unanswered days. Everything except the "no" days. */
+    val yesDays: Int,
+    /** Days explicitly answered no. */
+    val noDays: Int,
     /** Days from the start of the habit up to yesterday with no answer. */
     val unansweredDays: Int,
     val runs: List<StreakRun>,
 )
 
 /**
- * Streaks are always computed from the answers, never stored, so editing history stays consistent.
+ * One rule for every habit, DO and AVOID alike: only an explicit "no" ends a streak, and a day with no
+ * answer counts as a yes. A streak is therefore the number of calendar days since the last "no".
  *
- * Unanswered days never break a streak.
- * - DO habits: a run is the number of SUCCESS days between two FAILURE days. Unanswered days are
- *   skipped and do not count.
- * - AVOID habits ("days without"): a run is the number of calendar days between two FAILURE days.
- *   Unanswered days count as clean. Today only counts once it is answered SUCCESS, so the counter
- *   never claims a day that is not over yet.
+ * Today only counts once it is answered yes, so the counter never claims a day that is not over yet.
+ * Streaks are always computed from the answers, never stored, so editing history stays consistent.
  */
 object StreakCalculator {
 
     fun calculate(
-        mode: HabitMode,
         startDate: LocalDate,
         outcomes: Map<LocalDate, Outcome>,
         today: LocalDate,
     ): HabitStats {
         val known = outcomes.filterKeys { !it.isAfter(today) }.toSortedMap()
-        val runs = when (mode) {
-            HabitMode.DO -> doRuns(known, today)
-            HabitMode.AVOID -> avoidRuns(known, startDate, today)
-        }
+        val first = effectiveStart(known, startDate)
+        val runs = runs(known, first, today)
         val answeredBeforeToday = known.keys.count { it.isBefore(today) }
-        val daysBeforeToday = ChronoUnit.DAYS.between(effectiveStart(known, startDate), today).toInt()
+        val daysBeforeToday = ChronoUnit.DAYS.between(first, today).toInt()
         return HabitStats(
-            currentStreak = runs.lastOrNull()?.takeIf { it.running }?.length ?: 0,
-            bestStreak = runs.maxOfOrNull { it.length } ?: 0,
-            totalSuccess = known.values.count { it == Outcome.SUCCESS },
-            totalFailure = known.values.count { it == Outcome.FAILURE },
+            currentStreak = runs.last().length,
+            bestStreak = runs.maxOf { it.length },
+            yesDays = runs.sumOf { it.length },
+            noDays = known.values.count { it == Outcome.FAILURE },
             unansweredDays = (daysBeforeToday - answeredBeforeToday).coerceAtLeast(0),
             runs = runs,
         )
     }
 
-    private fun doRuns(known: Map<LocalDate, Outcome>, today: LocalDate): List<StreakRun> {
+    /** Always ends with the running run, which may have length 0. */
+    private fun runs(known: Map<LocalDate, Outcome>, first: LocalDate, today: LocalDate): List<StreakRun> {
         val runs = mutableListOf<StreakRun>()
-        var count = 0
-        var first: LocalDate? = null
-        var last: LocalDate? = null
-        for ((date, outcome) in known) {
-            if (outcome == Outcome.SUCCESS) {
-                if (first == null) first = date
-                last = date
-                count++
-            } else {
-                if (count > 0) runs += StreakRun(first!!, last!!, count, running = false)
-                count = 0
-                first = null
-                last = null
-            }
-        }
-        runs += StreakRun(first ?: today, last ?: today, count, running = true)
-        return runs
-    }
-
-    private fun avoidRuns(
-        known: Map<LocalDate, Outcome>,
-        startDate: LocalDate,
-        today: LocalDate,
-    ): List<StreakRun> {
-        val runs = mutableListOf<StreakRun>()
-        var start = effectiveStart(known, startDate)
+        var start = first
         for ((date, outcome) in known) {
             if (outcome != Outcome.FAILURE) continue
             val length = ChronoUnit.DAYS.between(start, date).toInt()

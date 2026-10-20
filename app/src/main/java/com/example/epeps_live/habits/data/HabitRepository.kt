@@ -28,7 +28,7 @@ class HabitRepository(private val dao: HabitDao) {
                 HabitWithStats(
                     habit = habit,
                     todayOutcome = outcomes[day],
-                    stats = StreakCalculator.calculate(habit.mode, habit.createdAt, outcomes, asOf),
+                    stats = StreakCalculator.calculate(habit.createdAt, outcomes, asOf),
                     outcomes = outcomes,
                 )
             }

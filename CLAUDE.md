@@ -60,12 +60,14 @@ Habits are listed in two sections, Do and Avoid. Tapping a habit opens its detai
 
 ### Streak rules (computed from rows, never stored as counters)
 Computing from the log keeps history edits consistent and gives the leaderboard for free.
-- Current streak = number of `SUCCESS` days since the most recent `FAILURE` (unanswered days ignored).
-  - Exception for AVOID habits: "days without" is the calendar days since the last `FAILURE`
-    (unanswered days count as clean). Shown to the user as "N days without". Revisit if this feels wrong.
+**One rule for DO and AVOID alike: only an explicit "no" ends a streak, and an unanswered day counts as a yes.**
+- Current streak = calendar days since the most recent `FAILURE` (shown as "N days without" for AVOID habits).
+  Today only counts once it is answered yes, so the counter never claims a day that is not over yet.
 - A `FAILURE` resets the current streak to 0 and ends a streak record.
 - Best streak = longest run of the above ever, per habit.
-- Totals per habit: total SUCCESS days, total FAILURE days, unanswered days.
+- Total yes days = every counted day except the "no" days (so unanswered days are included).
+- The weekly review still lists unanswered days so mistakes can be corrected, even though they count as yes.
+- Detail screen overview shows at most five rows: current streak, the three longest streaks, total yes days.
 - **Leaderboard**: all finished and running streaks across all habits, ranked longest first.
 - Each habit card shows current streak and best streak directly.
 
