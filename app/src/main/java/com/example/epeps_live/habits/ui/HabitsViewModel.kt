@@ -54,7 +54,16 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     fun answer(item: HabitWithStats, yes: Boolean) {
         val outcome = if (yes) Outcome.SUCCESS else Outcome.FAILURE
         val next = if (item.todayOutcome == outcome) null else outcome
-        viewModelScope.launch { repository.setOutcome(item.habit.id, today.value, next) }
+        setOutcome(item.habit.id, today.value, next)
+    }
+
+    /** Sets or clears the answer for any day (used by the history calendar). */
+    fun setOutcome(habitId: Long, date: LocalDate, outcome: Outcome?) {
+        viewModelScope.launch {
+            repository.setOutcome(habitId, date, outcome)
+            // Answering in the app makes a pending reminder for today pointless.
+            if (date == today.value && outcome != null) NotificationHelper.dismiss(getApplication(), habitId)
+        }
     }
 
     fun setReminder(habitId: Long, settings: ReminderSettings) {

@@ -11,6 +11,8 @@ data class HabitWithStats(
     /** Today's answer, or null if still unanswered. */
     val todayOutcome: Outcome?,
     val stats: HabitStats,
+    /** Every answered day, for the history calendar. */
+    val outcomes: Map<LocalDate, Outcome>,
 )
 
 class HabitRepository(private val dao: HabitDao) {
@@ -27,6 +29,7 @@ class HabitRepository(private val dao: HabitDao) {
                     habit = habit,
                     todayOutcome = outcomes[day],
                     stats = StreakCalculator.calculate(habit.mode, habit.createdAt, outcomes, asOf),
+                    outcomes = outcomes,
                 )
             }
         }

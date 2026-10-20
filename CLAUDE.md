@@ -100,7 +100,9 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Screens (bare bones)
 1. **Today**: list of habits with today's state, one-tap Yes/No, current and best streak on each card.
 2. **Add / edit habit**: name, question text, mode (DO or AVOID), reminder on/off, time, weekdays.
-3. **Habit detail**: history by day (editable), totals, best streak.
+3. **Habit detail**: stats, **history calendar** (month view, tap a day to set yes / no / clear; goes back 36
+   months, may precede the habit's creation date so real history can be back-filled; future days are locked and
+   archived habits are frozen at their archive date), longest streaks, collapsed reminder editor, archive / delete.
 4. **Leaderboard**: ranked streaks and totals across habits.
 5. **Weekly review**: unanswered days to fill in.
 

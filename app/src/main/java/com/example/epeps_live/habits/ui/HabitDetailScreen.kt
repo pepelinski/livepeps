@@ -48,9 +48,11 @@ import androidx.core.content.ContextCompat
 import com.example.epeps_live.habits.data.Habit
 import com.example.epeps_live.habits.data.HabitMode
 import com.example.epeps_live.habits.data.HabitWithStats
+import com.example.epeps_live.habits.data.Outcome
 import com.example.epeps_live.habits.data.ReminderSettings
 import com.example.epeps_live.habits.data.reminderSettings
 import com.example.epeps_live.habits.reminders.ReminderTime
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
@@ -64,6 +66,7 @@ fun HabitDetailScreen(
     item: HabitWithStats?,
     onBack: () -> Unit,
     onSetReminder: (ReminderSettings) -> Unit,
+    onSetOutcome: (LocalDate, Outcome?) -> Unit,
     onTestNotification: () -> Unit,
     onSetArchived: (Boolean) -> Unit,
     onDelete: () -> Unit,
@@ -112,6 +115,14 @@ fun HabitDetailScreen(
                     StatRow("Days answered no", stats.totalFailure.toString())
                     StatRow("Unanswered days", stats.unansweredDays.toString())
                     StatRow("Tracking since", habit.createdAt.format(dateFormat))
+                }
+            }
+
+            Text("History", style = MaterialTheme.typography.titleMedium)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Tap a day to change its answer.", style = MaterialTheme.typography.bodySmall)
+                    HabitCalendar(habit, item.outcomes, onSetOutcome)
                 }
             }
 
