@@ -1,0 +1,48 @@
+package com.example.epeps_live.data
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
+import com.example.epeps_live.habits.data.Habit
+import com.example.epeps_live.habits.data.HabitDao
+import com.example.epeps_live.habits.data.HabitEntry
+import java.time.LocalDate
+
+/**
+ * The single app-wide database. Every function adds its entities here.
+ * Schema changes need a version bump plus a migration; exported schemas live in app/schemas.
+ */
+@Database(
+    entities = [Habit::class, HabitEntry::class],
+    version = 1,
+    exportSchema = true,
+)
+@TypeConverters(Converters::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun habitDao(): HabitDao
+
+    companion object {
+        @Volatile
+        private var instance: AppDatabase? = null
+
+        fun get(context: Context): AppDatabase =
+            instance ?: synchronized(this) {
+                instance ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "epeps_live.db",
+                ).build().also { instance = it }
+            }
+    }
+}
+
+class Converters {
+    @TypeConverter
+    fun fromEpochDay(value: Long?): LocalDate? = value?.let(LocalDate::ofEpochDay)
+
+    @TypeConverter
+    fun toEpochDay(date: LocalDate?): Long? = date?.toEpochDay()
+}

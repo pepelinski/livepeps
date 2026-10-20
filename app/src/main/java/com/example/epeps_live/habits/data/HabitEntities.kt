@@ -1,0 +1,55 @@
+package com.example.epeps_live.habits.data
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import java.time.LocalDate
+
+/** DO: yes continues the streak. AVOID: no continues the streak ("days without"). */
+enum class HabitMode { DO, AVOID }
+
+/** Only YES_NO exists for now. QUANTITY is a planned extension, see CLAUDE.md. */
+enum class HabitType { YES_NO }
+
+/** Neutral result of a day, so streak code is identical for DO and AVOID habits. */
+enum class Outcome { SUCCESS, FAILURE }
+
+@Entity(tableName = "habits")
+data class Habit(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val question: String,
+    val mode: HabitMode,
+    val type: HabitType = HabitType.YES_NO,
+    val reminderEnabled: Boolean = false,
+    /** Minutes after midnight, e.g. 480 = 08:00. */
+    val reminderMinutes: Int = 8 * 60,
+    /** Bitmask, bit 0 = Monday ... bit 6 = Sunday. */
+    val reminderDays: Int = 0b1111111,
+    val createdAt: LocalDate,
+    val archived: Boolean = false,
+)
+
+/** One row per habit and day. No row means the day is unanswered. */
+@Entity(
+    tableName = "habit_entries",
+    foreignKeys = [
+        ForeignKey(
+            entity = Habit::class,
+            parentColumns = ["id"],
+            childColumns = ["habitId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["habitId", "date"], unique = true)],
+)
+data class HabitEntry(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val habitId: Long,
+    val date: LocalDate,
+    val outcome: Outcome,
+    /** Unused for YES_NO. Reserved for quantity habits. */
+    val value: Double? = null,
+    val note: String? = null,
+)

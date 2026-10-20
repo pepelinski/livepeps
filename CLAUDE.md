@@ -20,6 +20,21 @@ function in its own package so new ones can be added without touching existing o
 - Do not add dependencies or permissions without saying why.
 - Bare bones first. Anything marked "Later" below is not to be built yet.
 
+## Architecture decisions
+- **One app-wide Room database** (`AppDatabase`) for all functions. A new function adds tables plus a
+  migration. Functions read each other's data through repositories, never by sharing DAOs ad hoc.
+- **Navigation:** bottom bar with one entry per function (Habits now, Sport later). If it gets crowded,
+  switch to a home screen with one tile per function.
+- Each function lives in its own package and must not depend on another function's UI.
+
+## Planned functions (order of work)
+1. Habit tracker with smart reminders (below) - being built now.
+2. Sport: shared **exercise library** (name, reps or timed, tags), then
+   - interval timer (work/rest/rounds/sets, sound and vibration, foreground service, screen stays on),
+   - simple routines (ordered exercises, incl. stretch routines, can run into the timer),
+   - workout gambler (random exercise + reps from the library, optional filters, spin again).
+3. Ideas, not committed: workout log feeding habits, strength progress, backup/export.
+
 ## Function 1: Habit tracker with smart reminders
 
 ### Concept
