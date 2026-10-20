@@ -11,6 +11,9 @@ import com.example.epeps_live.habits.data.Habit
 import com.example.epeps_live.habits.data.HabitDao
 import com.example.epeps_live.habits.data.HabitEntry
 import com.example.epeps_live.habits.data.ReviewSettings
+import com.example.epeps_live.timer.data.RoundOverride
+import com.example.epeps_live.timer.data.TimerDao
+import com.example.epeps_live.timer.data.TimerPreset
 import java.time.LocalDate
 
 /**
@@ -18,18 +21,23 @@ import java.time.LocalDate
  * Schema changes need a version bump plus a migration; exported schemas live in app/schemas.
  */
 @Database(
-    entities = [Habit::class, HabitEntry::class, ReviewSettings::class],
-    version = 4,
+    entities = [
+        Habit::class, HabitEntry::class, ReviewSettings::class,
+        TimerPreset::class, RoundOverride::class,
+    ],
+    version = 5,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
         AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
         AutoMigration(from = 3, to = 4), // new table review_settings
+        AutoMigration(from = 4, to = 5), // new tables timer_presets, timer_round_overrides
     ],
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
+    abstract fun timerDao(): TimerDao
 
     companion object {
         @Volatile

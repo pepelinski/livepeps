@@ -36,6 +36,34 @@ function in its own package so new ones can be added without touching existing o
    - workout gambler (random exercise + reps from the library, optional filters, spin again).
 3. Ideas, not committed: workout log feeding habits, strength progress, backup/export.
 
+## Navigation (implemented)
+- A bottom bar (`ui/MainBottomBar.kt`) with one tab per function: **Habits**, **Timer**. Further functions each get
+  their own tab (add an item there and a route in `MainActivity`). Tab icons are small vector drawables, no icon library.
+- Notifications open screens through the intent extra `MainActivity.EXTRA_DESTINATION` (a route such as `review` or
+  `timer/run`); the activity navigates there once.
+
+## Function 2: Interval timer (implemented, package `timer`)
+- **Presets** live in the app database (v5): `timer_presets` (name, work, rest, rounds, get-ready, sound, vibration)
+  and `timer_round_overrides` (preset, round, work?, rest?). A null time in an override means "follow the preset's
+  default", so changing a default still moves every round that was not edited individually; an override row is
+  deleted when both its times are null again.
+- **Simple by default**: the editor shows only work, rest, rounds and get-ready (minus / plus in 5 s steps, tap the
+  value to type it), a total duration, and two switches **Sound** and **Vibration** per preset (so both, sound only,
+  vibration only, silent). Per-round times are under a collapsed "Customize rounds". Everything autosaves.
+- **Plan**: optional get-ready, then work and rest per round. No rest after the last round; a rest of 0 is skipped.
+  The pure logic is `timer/domain` (`TimerPlan`, `TimerEngine`) and is unit tested.
+- **Engine**: fed elapsed time from a monotonic clock, so a late tick never drifts. Countdown beeps for the last
+  3 seconds of phases of at least 4 seconds.
+- **Runs in a foreground service** (`TimerService`, type `specialUse`) so it keeps counting, beeping and vibrating
+  with the screen locked or another app in front. It holds a partial wake lock only while counting (released on pause,
+  stop and finish, never more than 3 hours). Controls in the app and on the notification: pause / resume, skip, stop.
+  Verified on the Pixel: it keeps counting with the screen off, finishes on time, and releases everything.
+- **Alerts**: generated tones (`ToneGenerator`, media stream) and vibration patterns, no audio files. Tune the sounds
+  by ear; ducking other audio is not done yet.
+- The run screen is full-screen and tinted by phase (get ready orange, work green, rest blue), keeps the screen on,
+  and leaves itself when the timer ends or is stopped from the notification.
+- **Later (not built)**: presets for other tools (routines, workout gambler), ducking music, a "previous phase" button.
+
 ## Function 1: Habit tracker with smart reminders
 
 ### Concept
@@ -123,8 +151,8 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 4 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
-    3 to 4 added the `review_settings` table).
+  - Database is at version 5 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+    3 to 4 added the `review_settings` table, 4 to 5 added the timer tables).
     Exported schemas are in `app/schemas` and must be committed with every schema change. New non-null columns
     need `@ColumnInfo(defaultValue = ...)` for auto-migration.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`

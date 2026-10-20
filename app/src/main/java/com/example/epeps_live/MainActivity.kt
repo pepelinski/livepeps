@@ -12,8 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.epeps_live.score.ScoreScreen
-import com.example.epeps_live.score.ScoreViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -24,28 +22,49 @@ import com.example.epeps_live.habits.ui.HabitsScreen
 import com.example.epeps_live.habits.ui.HabitsViewModel
 import com.example.epeps_live.habits.ui.ReviewScreen
 import com.example.epeps_live.habits.ui.SettingsScreen
+import com.example.epeps_live.score.ScoreScreen
+import com.example.epeps_live.score.ScoreViewModel
+import com.example.epeps_live.timer.ui.PresetEditorScreen
+import com.example.epeps_live.timer.ui.TimerListScreen
+import com.example.epeps_live.timer.ui.TimerRunScreen
+import com.example.epeps_live.timer.ui.TimerViewModel
 import com.example.epeps_live.ui.theme.Epeps_liveTheme
 
 class MainActivity : ComponentActivity() {
     private val habitsViewModel: HabitsViewModel by viewModels()
+    private val timerViewModel: TimerViewModel by viewModels()
 
-    /** Set when the review notification was tapped; consumed once by the navigation host. */
-    private var openReviewRequest by mutableStateOf(false)
+    /** A route asked for by a notification; consumed once by the navigation host. */
+    private var pendingDestination by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // After a rotation the same intent is delivered again; only act on a fresh launch.
-        if (savedInstanceState == null) openReviewRequest = intent.getBooleanExtra(EXTRA_OPEN_REVIEW, false)
+        if (savedInstanceState == null) pendingDestination = intent.getStringExtra(EXTRA_DESTINATION)
         setContent {
             Epeps_liveTheme {
-                // Single function for now. A bottom navigation bar is added when the second one arrives.
                 val nav = rememberNavController()
 
-                LaunchedEffect(openReviewRequest) {
-                    if (openReviewRequest) {
-                        nav.navigate("review") { launchSingleTop = true }
-                        openReviewRequest = false
+                LaunchedEffect(pendingDestination) {
+                    pendingDestination?.let {
+                        nav.navigate(it) { launchSingleTop = true }
+                        pendingDestination = null
+                    }
+                }
+
+                // One tab per function; switching keeps each tab's own back stack.
+                val goToTab: (String) -> Unit = { route ->
+                    nav.navigate(route) {
+                        popUpTo("habits") { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+                val openRun: () -> Unit = {
+                    nav.navigate("timer/run") {
+                        popUpTo("timer")
+                        launchSingleTop = true
                     }
                 }
 
@@ -53,6 +72,7 @@ class MainActivity : ComponentActivity() {
                     composable("habits") {
                         HabitsScreen(
                             habitsViewModel,
+                            onSelectTab = goToTab,
                             onOpenHabit = { nav.navigate("habit/$it") },
                             onOpenReview = { nav.navigate("review") },
                             onOpenScore = { nav.navigate("score") },
@@ -103,6 +123,29 @@ class MainActivity : ComponentActivity() {
                             onDelete = { habitsViewModel.delete(id) },
                         )
                     }
+
+                    composable("timer") {
+                        TimerListScreen(
+                            timerViewModel,
+                            onSelectTab = goToTab,
+                            onOpenPreset = { nav.navigate("timer/preset/$it") },
+                            onOpenRun = openRun,
+                        )
+                    }
+                    composable(
+                        "timer/preset/{id}",
+                        arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                    ) { entry ->
+                        PresetEditorScreen(
+                            presetId = entry.arguments?.getLong("id") ?: -1L,
+                            viewModel = timerViewModel,
+                            onBack = { nav.popBackStack() },
+                            onOpenRun = openRun,
+                        )
+                    }
+                    composable("timer/run") {
+                        TimerRunScreen(timerViewModel, onBack = { nav.popBackStack() })
+                    }
                 }
             }
         }
@@ -111,7 +154,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_REVIEW, false)) openReviewRequest = true
+        intent.getStringExtra(EXTRA_DESTINATION)?.let { pendingDestination = it }
     }
 
     override fun onResume() {
@@ -120,6 +163,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val EXTRA_OPEN_REVIEW = "open_review"
+        /** A navigation route (e.g. "review", "timer/run") that a notification wants opened. */
+        const val EXTRA_DESTINATION = "destination"
     }
 }

@@ -3,6 +3,7 @@ package com.example.epeps_live.habits.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.res.painterResource
 import com.example.epeps_live.R
+import com.example.epeps_live.ui.MainBottomBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +49,7 @@ import com.example.epeps_live.habits.data.Outcome
 @Composable
 fun HabitsScreen(
     viewModel: HabitsViewModel,
+    onSelectTab: (String) -> Unit,
     onOpenHabit: (Long) -> Unit,
     onOpenReview: () -> Unit,
     onOpenScore: () -> Unit,
@@ -70,6 +72,7 @@ fun HabitsScreen(
                 },
             )
         },
+        bottomBar = { MainBottomBar("habits", onSelectTab) },
         floatingActionButton = {
             FloatingActionButton(onClick = { showAdd = true }) { Text("+") }
         },
