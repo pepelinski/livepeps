@@ -67,7 +67,8 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 - Best streak = longest run of the above ever, per habit.
 - Total yes days = every counted day except the "no" days (so unanswered days are included).
 - The weekly review still lists unanswered days so mistakes can be corrected, even though they count as yes.
-- Detail screen overview shows at most five rows: current streak, the three longest streaks, total yes days.
+- Detail screen: a compact, minimalist box at the very top with at most five plain rows (no dates, no headings):
+  current streak, the three longest streaks, total days success (yes plus unanswered). The History calendar sits below it.
 - **Leaderboard**: all finished and running streaks across all habits, ranked longest first.
 - Each habit card shows current streak and best streak directly.
 

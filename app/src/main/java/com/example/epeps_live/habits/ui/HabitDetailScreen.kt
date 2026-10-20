@@ -104,33 +104,26 @@ fun HabitDetailScreen(
                 )
             }
 
+            // Compact overview, never more than five rows: current, the three longest, and the total.
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatRow(
+                        if (habit.mode == HabitMode.AVOID) "Days without" else "Current streak",
+                        stats.currentStreak.toString(),
+                    )
+                    val longest = stats.runs.filter { it.length > 0 }.sortedByDescending { it.length }.take(3)
+                    listOf("Longest streak", "2nd longest", "3rd longest").zip(longest).forEach { (label, run) ->
+                        StatRow(label, run.length.toString())
+                    }
+                    StatRow("Total days success", stats.yesDays.toString())
+                }
+            }
+
             Text("History", style = MaterialTheme.typography.titleMedium)
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Tap a day to change its answer.", style = MaterialTheme.typography.bodySmall)
                     HabitCalendar(habit, item.outcomes, onSetOutcome)
-                }
-            }
-
-            // Never more than five rows: current, the three longest, and the total.
-            Text("Streaks", style = MaterialTheme.typography.titleMedium)
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatRow(
-                        if (habit.mode == HabitMode.AVOID) "Days without" else "Current streak",
-                        "${stats.currentStreak} days",
-                    )
-                    val longest = stats.runs.filter { it.length > 0 }.sortedByDescending { it.length }.take(3)
-                    val ranks = listOf("Longest streak", "2nd longest", "3rd longest")
-                    longest.forEachIndexed { index, run ->
-                        val range = "${run.start.format(dateFormat)} - ${run.end.format(dateFormat)}"
-                        StatRow(
-                            label = ranks[index],
-                            value = "${run.length} days",
-                            sublabel = if (run.running && !habit.archived) "$range (running)" else range,
-                        )
-                    }
-                    StatRow("Total days yes", "${stats.yesDays} days")
                 }
             }
 
@@ -351,14 +344,9 @@ private fun DayPicker(mask: Int, onChange: (Int) -> Unit) {
 }
 
 @Composable
-private fun StatRow(label: String, value: String, sublabel: String? = null) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium)
-            if (sublabel != null) {
-                Text(sublabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+private fun StatRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.titleSmall)
     }
 }
