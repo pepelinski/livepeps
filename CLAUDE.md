@@ -28,6 +28,16 @@ function in its own package so new ones can be added without touching existing o
   switch to a home screen with one tile per function.
 - Each function lives in its own package and must not depend on another function's UI.
 
+## Next session: exercise library, routines, workout gambler
+Habit tracker and interval timer are done and installed. The next work is the sport side, and the **exercise
+library is the shared resource** that routines and the gambler both draw from, so build it first (one table,
+one repository, used by both; each of them stays in its own package and only reads the library through it).
+Open questions to settle with the owner before building:
+1. What does an exercise contain besides its name (reps versus timed, muscle group, equipment, notes)?
+2. Should the gambler pick from everything or from a filter (e.g. upper body only, no equipment)?
+3. Routines can run into the interval timer; decide whether a routine step maps to a timer round.
+Each new function gets its own bottom-bar tab and, if it has numbers worth comparing, a table on the Score screen.
+
 ## Planned functions (order of work)
 1. Habit tracker with smart reminders (below) - being built now.
 2. Sport: shared **exercise library** (name, reps or timed, tags), then
