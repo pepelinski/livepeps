@@ -3,6 +3,8 @@ package com.example.epeps_live.data
 import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.Database
+import androidx.room.DeleteColumn
+import androidx.room.migration.AutoMigrationSpec
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
@@ -14,6 +16,7 @@ import com.example.epeps_live.habits.data.ReviewSettings
 import com.example.epeps_live.timer.data.RoundOverride
 import com.example.epeps_live.timer.data.TimerDao
 import com.example.epeps_live.timer.data.TimerPreset
+import com.example.epeps_live.timer.data.TimerSettings
 import java.time.LocalDate
 
 /**
@@ -23,14 +26,16 @@ import java.time.LocalDate
 @Database(
     entities = [
         Habit::class, HabitEntry::class, ReviewSettings::class,
-        TimerPreset::class, RoundOverride::class,
+        TimerPreset::class, RoundOverride::class, TimerSettings::class,
     ],
-    version = 5,
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
         AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
         AutoMigration(from = 3, to = 4), // new table review_settings
         AutoMigration(from = 4, to = 5), // new tables timer_presets, timer_round_overrides
+        // timer_presets: sound and vibration move to the new table timer_settings, isDraft is added
+        AutoMigration(from = 5, to = 6, spec = TimerAlertsMigration::class),
     ],
     exportSchema = true,
 )
@@ -53,6 +58,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
     }
 }
+
+/** Sound and vibration are no longer per preset; they became timer-wide settings. */
+@DeleteColumn.Entries(
+    DeleteColumn(tableName = "timer_presets", columnName = "sound"),
+    DeleteColumn(tableName = "timer_presets", columnName = "vibration"),
+)
+class TimerAlertsMigration : AutoMigrationSpec
 
 class Converters {
     @TypeConverter

@@ -43,13 +43,21 @@ function in its own package so new ones can be added without touching existing o
   `timer/run`); the activity navigates there once.
 
 ## Function 2: Interval timer (implemented, package `timer`)
-- **Presets** live in the app database (v5): `timer_presets` (name, work, rest, rounds, get-ready, sound, vibration)
-  and `timer_round_overrides` (preset, round, work?, rest?). A null time in an override means "follow the preset's
-  default", so changing a default still moves every round that was not edited individually; an override row is
-  deleted when both its times are null again.
-- **Simple by default**: the editor shows only work, rest, rounds and get-ready (minus / plus in 5 s steps, tap the
-  value to type it), a total duration, and two switches **Sound** and **Vibration** per preset (so both, sound only,
-  vibration only, silent). Per-round times are under a collapsed "Customize rounds". Everything autosaves.
+- **Layout of the Timer tab**: the timer form on top, then the global alert switches, **Start**, and below that two
+  buttons, **Load preset** and **Save as preset**. Presets are never listed on the screen itself.
+- **Data (database v6)**: `timer_presets` (name, work, rest, rounds, get-ready, `isDraft`), `timer_round_overrides`
+  (preset, round, work?, rest?) and `timer_settings` (single row: sound, vibration).
+  - Exactly one preset row is the **draft**: what the form edits and Start runs. Its last-used values are remembered
+    across restarts. Saved presets are the rows with `isDraft = false`.
+  - **Load preset** copies a preset (and its per-round times) into the draft. **Save as preset** copies the draft out
+    under a name; a name that already exists (ignoring case) replaces that preset, which is also how a preset is
+    changed: load, adjust, save under the same name. Deleting a preset is done in the Load dialog.
+  - A null time in an override means "follow the default", so changing a default still moves every round that was
+    not edited individually; an override row is deleted when both its times are null again.
+- **Sound and vibration are global, not per preset** (a forgotten preset must never start beeping unexpectedly).
+  Two switches on the Timer tab, saved in `timer_settings`, read when a workout starts. Both off = silent.
+- **Simple by default**: the form shows work, rest, rounds and get-ready (minus / plus in 5 s steps, tap the value to
+  type it) and a total duration. Per-round times are under a collapsed "Customize rounds". Everything autosaves.
 - **Plan**: optional get-ready, then work and rest per round. No rest after the last round; a rest of 0 is skipped.
   The pure logic is `timer/domain` (`TimerPlan`, `TimerEngine`) and is unit tested.
 - **Engine**: fed elapsed time from a monotonic clock, so a late tick never drifts. Countdown beeps for the last
@@ -151,8 +159,9 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 5 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
-    3 to 4 added the `review_settings` table, 4 to 5 added the timer tables).
+  - Database is at version 6 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+    3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
+    `timer_presets` into `timer_settings` and added `isDraft`; the column removal uses the `TimerAlertsMigration` spec).
     Exported schemas are in `app/schemas` and must be committed with every schema change. New non-null columns
     need `@ColumnInfo(defaultValue = ...)` for auto-migration.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`

@@ -1,10 +1,15 @@
 package com.example.epeps_live.timer.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 
-/** A saved interval timer: every round uses these times unless a [RoundOverride] says otherwise. */
+/**
+ * A timer configuration. Rows with [isDraft] false are the saved presets. Exactly one row is the draft:
+ * what the Timer tab's form edits and what Start runs. Loading a preset copies it into the draft;
+ * saving copies the draft out as a preset.
+ */
 @Entity(tableName = "timer_presets")
 data class TimerPreset(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -14,8 +19,7 @@ data class TimerPreset(
     val rounds: Int = 8,
     /** Countdown before the first round; 0 = start immediately. */
     val getReadySeconds: Int = 5,
-    val sound: Boolean = true,
-    val vibration: Boolean = true,
+    @ColumnInfo(defaultValue = "0") val isDraft: Boolean = false,
 )
 
 /**
@@ -39,4 +43,12 @@ data class RoundOverride(
     val roundNumber: Int,
     val workSeconds: Int?,
     val restSeconds: Int?,
+)
+
+/** The single row of timer-wide alert settings (id is always 0). They apply to every timer. */
+@Entity(tableName = "timer_settings")
+data class TimerSettings(
+    @PrimaryKey val id: Int = 0,
+    val sound: Boolean = true,
+    val vibration: Boolean = true,
 )

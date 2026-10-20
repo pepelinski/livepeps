@@ -8,31 +8,44 @@ import com.example.epeps_live.data.AppDatabase
 import com.example.epeps_live.timer.data.RoundOverride
 import com.example.epeps_live.timer.data.TimerPreset
 import com.example.epeps_live.timer.data.TimerRepository
+import com.example.epeps_live.timer.data.TimerSettings
 import com.example.epeps_live.timer.service.PreparedTimer
 import com.example.epeps_live.timer.service.TimerService
 import com.example.epeps_live.timer.service.TimerSession
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TimerViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = TimerRepository(AppDatabase.get(app).timerDao())
 
-    /** Null until the database has answered. */
+    /** What the form edits and Start runs. Null only for the instant before it is created. */
+    val draft: StateFlow<TimerPreset?> =
+        repository.observeDraft().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val draftOverrides: StateFlow<List<RoundOverride>> =
+        repository.observeDraft()
+            .flatMapLatest { draft -> if (draft == null) flowOf(emptyList()) else repository.observeOverrides(draft.id) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Saved presets, null until the database has answered. */
     val presets: StateFlow<List<TimerPreset>?> =
         repository.observePresets().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun preset(id: Long): Flow<TimerPreset?> = repository.observePreset(id)
+    /** Sound and vibration for every timer; null until the database has answered. */
+    val settings: StateFlow<TimerSettings?> =
+        repository.observeSettings().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun overrides(id: Long): Flow<List<RoundOverride>> = repository.observeOverrides(id)
-
-    fun createPreset(onCreated: (Long) -> Unit) {
-        viewModelScope.launch { onCreated(repository.createPreset("New timer")) }
+    init {
+        viewModelScope.launch { repository.ensureDraft() }
     }
 
-    fun updatePreset(preset: TimerPreset) {
+    fun updateDraft(preset: TimerPreset) {
         viewModelScope.launch { repository.updatePreset(preset) }
     }
 
@@ -40,15 +53,31 @@ class TimerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repository.setRoundTimes(presetId, round, work, rest) }
     }
 
+    fun setAlerts(sound: Boolean, vibration: Boolean) {
+        viewModelScope.launch { repository.saveSettings(TimerSettings(sound = sound, vibration = vibration)) }
+    }
+
+    fun loadPreset(id: Long) {
+        viewModelScope.launch { repository.loadPreset(id) }
+    }
+
+    /** Saves what is in the form. A preset with the same name is replaced. */
+    fun savePreset(name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch { repository.saveDraftAsPreset(name) }
+    }
+
     fun deletePreset(id: Long) {
         viewModelScope.launch { repository.deletePreset(id) }
     }
 
-    /** Builds the workout, hands it to the service and starts that. [onStarted] runs once it is under way. */
-    fun start(presetId: Long, onStarted: () -> Unit) {
+    /** Builds the workout from the form, hands it to the service and starts that. [onStarted] runs once it is under way. */
+    fun start(onStarted: () -> Unit) {
         viewModelScope.launch {
-            val (preset, plan) = repository.buildPlan(presetId) ?: return@launch
-            TimerSession.prepared = PreparedTimer(preset.name, plan, preset.sound, preset.vibration)
+            val draft = repository.getDraft() ?: return@launch
+            val plan = repository.buildPlan(draft.id) ?: return@launch
+            val alerts = repository.getSettings()
+            TimerSession.prepared = PreparedTimer("Interval timer", plan, alerts.sound, alerts.vibration)
             ContextCompat.startForegroundService(getApplication(), TimerService.intent(getApplication(), TimerService.ACTION_START))
             onStarted()
         }

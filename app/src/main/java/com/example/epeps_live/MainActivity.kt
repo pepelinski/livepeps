@@ -24,9 +24,8 @@ import com.example.epeps_live.habits.ui.ReviewScreen
 import com.example.epeps_live.habits.ui.SettingsScreen
 import com.example.epeps_live.score.ScoreScreen
 import com.example.epeps_live.score.ScoreViewModel
-import com.example.epeps_live.timer.ui.PresetEditorScreen
-import com.example.epeps_live.timer.ui.TimerListScreen
 import com.example.epeps_live.timer.ui.TimerRunScreen
+import com.example.epeps_live.timer.ui.TimerScreen
 import com.example.epeps_live.timer.ui.TimerViewModel
 import com.example.epeps_live.ui.theme.Epeps_liveTheme
 
@@ -125,23 +124,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     composable("timer") {
-                        TimerListScreen(
-                            timerViewModel,
-                            onSelectTab = goToTab,
-                            onOpenPreset = { nav.navigate("timer/preset/$it") },
-                            onOpenRun = openRun,
-                        )
-                    }
-                    composable(
-                        "timer/preset/{id}",
-                        arguments = listOf(navArgument("id") { type = NavType.LongType }),
-                    ) { entry ->
-                        PresetEditorScreen(
-                            presetId = entry.arguments?.getLong("id") ?: -1L,
-                            viewModel = timerViewModel,
-                            onBack = { nav.popBackStack() },
-                            onOpenRun = openRun,
-                        )
+                        TimerScreen(timerViewModel, onSelectTab = goToTab, onOpenRun = openRun)
                     }
                     composable("timer/run") {
                         TimerRunScreen(timerViewModel, onBack = { nav.popBackStack() })
