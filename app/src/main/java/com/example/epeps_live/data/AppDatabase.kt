@@ -10,6 +10,7 @@ import androidx.room.TypeConverters
 import com.example.epeps_live.habits.data.Habit
 import com.example.epeps_live.habits.data.HabitDao
 import com.example.epeps_live.habits.data.HabitEntry
+import com.example.epeps_live.habits.data.ReviewSettings
 import java.time.LocalDate
 
 /**
@@ -17,11 +18,12 @@ import java.time.LocalDate
  * Schema changes need a version bump plus a migration; exported schemas live in app/schemas.
  */
 @Database(
-    entities = [Habit::class, HabitEntry::class],
-    version = 3,
+    entities = [Habit::class, HabitEntry::class, ReviewSettings::class],
+    version = 4,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
         AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
+        AutoMigration(from = 3, to = 4), // new table review_settings
     ],
     exportSchema = true,
 )

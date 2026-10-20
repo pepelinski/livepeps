@@ -26,6 +26,21 @@ interface HabitDao {
     @Query("SELECT * FROM habit_entries WHERE habitId = :habitId AND date = :date")
     suspend fun getEntry(habitId: Long, date: LocalDate): HabitEntry?
 
+    @Query("SELECT * FROM habits WHERE archived = 0")
+    suspend fun getActiveHabits(): List<Habit>
+
+    @Query("SELECT * FROM habit_entries")
+    suspend fun getAllEntries(): List<HabitEntry>
+
+    @Query("SELECT * FROM review_settings WHERE id = 0")
+    fun observeReviewSettings(): Flow<ReviewSettings?>
+
+    @Query("SELECT * FROM review_settings WHERE id = 0")
+    suspend fun getReviewSettings(): ReviewSettings?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveReviewSettings(settings: ReviewSettings)
+
     @Insert
     suspend fun insertHabit(habit: Habit): Long
 

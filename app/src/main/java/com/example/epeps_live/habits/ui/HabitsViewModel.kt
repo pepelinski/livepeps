@@ -10,6 +10,8 @@ import com.example.epeps_live.habits.data.HabitRepository
 import com.example.epeps_live.habits.data.HabitWithStats
 import com.example.epeps_live.habits.data.Outcome
 import com.example.epeps_live.habits.data.ReminderSettings
+import com.example.epeps_live.habits.data.ReviewSettings
+import com.example.epeps_live.habits.reminders.ReviewScheduler
 import com.example.epeps_live.habits.reminders.NotificationHelper
 import com.example.epeps_live.habits.reminders.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
@@ -29,9 +31,33 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
         repository.observe(today)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private val reviewScheduler = ReviewScheduler(app)
+
+    /** Null until the database has answered, so screens do not act on placeholder defaults. */
+    val reviewSettings: StateFlow<ReviewSettings?> =
+        repository.observeReviewSettings()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     init {
-        // Safety net: make sure every enabled reminder has an alarm whenever the app starts.
-        viewModelScope.launch(Dispatchers.IO) { scheduler.rescheduleAll(repository.reminderHabits()) }
+        // Safety net: make sure every enabled reminder and the review have an alarm whenever the app starts.
+        viewModelScope.launch(Dispatchers.IO) {
+            scheduler.rescheduleAll(repository.reminderHabits())
+            reviewScheduler.schedule(repository.getReviewSettings())
+        }
+    }
+
+    fun setReviewSettings(settings: ReviewSettings) {
+        viewModelScope.launch {
+            repository.saveReviewSettings(settings)
+            reviewScheduler.schedule(settings)
+        }
+    }
+
+    fun sendTestReview() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val windowDays = repository.getReviewSettings().intervalDays
+            NotificationHelper.showReview(getApplication(), repository.countOpenDays(today.value, windowDays))
+        }
     }
 
     /** Call when the app comes to the foreground so a new day is picked up. */

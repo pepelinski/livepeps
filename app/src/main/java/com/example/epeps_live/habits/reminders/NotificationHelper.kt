@@ -15,6 +15,9 @@ import java.util.concurrent.TimeUnit
 object NotificationHelper {
     private const val CHANNEL_NORMAL = "habit_reminders"
     private const val CHANNEL_SILENT = "habit_reminders_silent"
+    private const val CHANNEL_REVIEW = "habit_review"
+    /** Habit notifications use the habit id; stay far away from those. */
+    private const val REVIEW_ID = 1_000_000
 
     /**
      * Shows the question with Yes / No buttons. Does nothing if notifications are blocked.
@@ -68,6 +71,36 @@ object NotificationHelper {
             .addAction(0, "No", answer(ReminderReceiver.ACTION_NO))
             .build()
         manager.notify(id, notification)
+    }
+
+    /** Prompts the weekly review. No buttons: tapping it opens the review screen to fill the days in. */
+    fun showReview(context: Context, openDays: Int) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_REVIEW, "Review", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Reminder to fill in unanswered days"
+            },
+        )
+        if (!manager.areNotificationsEnabled()) return
+
+        val open = PendingIntent.getActivity(
+            context, REVIEW_ID,
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_OPEN_REVIEW, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val text = if (openDays == 1) "1 day is still unanswered. Tap to fill it in." else "$openDays days are still unanswered. Tap to fill them in."
+        val notification = NotificationCompat.Builder(context, CHANNEL_REVIEW)
+            .setSmallIcon(R.drawable.ic_stat_habit)
+            .setContentTitle("Time for your review")
+            .setContentText(text)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setTimeoutAfter(TimeUnit.DAYS.toMillis(3))
+            .build()
+        manager.notify(REVIEW_ID, notification)
     }
 
     fun dismiss(context: Context, habitId: Long) {

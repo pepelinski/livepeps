@@ -96,9 +96,17 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 - Reminders are edited on the habit's detail screen in a collapsed "Reminder" card (summary line when closed;
   switch, time, weekday toggles and a test-notification button when open). Nothing else is exposed on the overview.
 
-### Weekly review
-- Once a week (default Sunday evening, configurable later), a notification and an in-app screen:
-  "You have N unanswered days. Fill them in." Lists unanswered days per habit with quick Yes/No per day.
+### Review (implemented)
+- **Review screen** (top-left "Review" on the habits page, or tapping the review notification): one card per
+  active habit with its name and a circle for every day that was unanswered when the screen opened, over the last
+  7 / 14 / 30 days up to yesterday and never before the habit existed. Tap cycles unanswered, yes (green), no (red),
+  unanswered. The day list is a snapshot taken on entry so circles do not vanish when answered.
+- **Review notification**: no buttons, only prompts; tapping opens the review screen (`open_review` intent extra).
+  Skipped when nothing is open. Own channel (default importance) and own alarm (`ReviewScheduler`, request code 1_000_001).
+- **Settings screen** (top-right "Settings"): on/off switch (asks for notification permission), time, weekday, and a
+  slider every week / 2 weeks / month, plus a test notification. Shows "Next review: ...". **Off by default.**
+  Stored in the single-row table `review_settings` (database v4). The next review is counted from `lastReviewDate`
+  and lands on the chosen weekday. The slider also sets how far back the review looks.
 
 ### Screens (bare bones)
 1. **Today**: list of habits with today's state, one-tap Yes/No, current and best streak on each card.
@@ -108,12 +116,13 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
    archived habits are frozen at their archive date), collapsed reminder editor, an **Edit habit** button
    (name, question and type; same form as creating one) below it, and archive / delete.
 4. **Leaderboard**: ranked streaks and totals across habits.
-5. **Weekly review**: unanswered days to fill in.
+5. **Review** and **Settings**: see "Review (implemented)" above.
 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 3 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields).
+  - Database is at version 4 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+    3 to 4 added the `review_settings` table).
     Exported schemas are in `app/schemas` and must be committed with every schema change. New non-null columns
     need `@ColumnInfo(defaultValue = ...)` for auto-migration.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`

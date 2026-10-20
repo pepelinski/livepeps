@@ -1,9 +1,11 @@
 package com.example.epeps_live.habits.data
 
 import com.example.epeps_live.habits.domain.HabitStats
+import com.example.epeps_live.habits.domain.ReviewDays
 import com.example.epeps_live.habits.domain.StreakCalculator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 data class HabitWithStats(
@@ -33,6 +35,20 @@ class HabitRepository(private val dao: HabitDao) {
                 )
             }
         }
+
+    fun observeReviewSettings(): Flow<ReviewSettings> = dao.observeReviewSettings().map { it ?: ReviewSettings() }
+
+    suspend fun getReviewSettings(): ReviewSettings = dao.getReviewSettings() ?: ReviewSettings()
+
+    suspend fun saveReviewSettings(settings: ReviewSettings) = dao.saveReviewSettings(settings.copy(id = 0))
+
+    /** How many days across all active habits are still unanswered in the review window. */
+    suspend fun countOpenDays(today: LocalDate, windowDays: Int): Int {
+        val answered = dao.getAllEntries().groupBy({ it.habitId }, { it.date }).mapValues { it.value.toSet() }
+        return dao.getActiveHabits().sumOf {
+            ReviewDays.open(it.createdAt, answered[it.id].orEmpty(), today, windowDays).size
+        }
+    }
 
     suspend fun getHabit(id: Long): Habit? = dao.getHabit(id)
 

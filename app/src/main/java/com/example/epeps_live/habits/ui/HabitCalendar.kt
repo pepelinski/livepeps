@@ -39,8 +39,8 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val yesColor = Color(0xFF2E7D32)
-private val noColor = Color(0xFFC62828)
+internal val yesColor = Color(0xFF2E7D32)
+internal val noColor = Color(0xFFC62828)
 private val dayFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
 
 /** Month view of every answer. Tap a day to set it to yes or no, or clear it back to unanswered. */

@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.example.epeps_live.data.AppDatabase
+import com.example.epeps_live.habits.data.HabitRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -15,8 +16,9 @@ class SystemEventsReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val habits = AppDatabase.get(app).habitDao().getReminderHabits()
-                ReminderScheduler(app).rescheduleAll(habits)
+                val repository = HabitRepository(AppDatabase.get(app).habitDao())
+                ReminderScheduler(app).rescheduleAll(repository.reminderHabits())
+                ReviewScheduler(app).schedule(repository.getReviewSettings())
             } finally {
                 pending.finish()
             }

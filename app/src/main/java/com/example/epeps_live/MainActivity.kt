@@ -1,11 +1,15 @@
 package com.example.epeps_live
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -15,21 +19,62 @@ import androidx.navigation.navArgument
 import com.example.epeps_live.habits.ui.HabitDetailScreen
 import com.example.epeps_live.habits.ui.HabitsScreen
 import com.example.epeps_live.habits.ui.HabitsViewModel
+import com.example.epeps_live.habits.ui.ReviewScreen
+import com.example.epeps_live.habits.ui.SettingsScreen
 import com.example.epeps_live.ui.theme.Epeps_liveTheme
 
 class MainActivity : ComponentActivity() {
     private val habitsViewModel: HabitsViewModel by viewModels()
 
+    /** Set when the review notification was tapped; consumed once by the navigation host. */
+    private var openReviewRequest by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // After a rotation the same intent is delivered again; only act on a fresh launch.
+        if (savedInstanceState == null) openReviewRequest = intent.getBooleanExtra(EXTRA_OPEN_REVIEW, false)
         setContent {
             Epeps_liveTheme {
                 // Single function for now. A bottom navigation bar is added when the second one arrives.
                 val nav = rememberNavController()
+
+                LaunchedEffect(openReviewRequest) {
+                    if (openReviewRequest) {
+                        nav.navigate("review") { launchSingleTop = true }
+                        openReviewRequest = false
+                    }
+                }
+
                 NavHost(nav, startDestination = "habits") {
                     composable("habits") {
-                        HabitsScreen(habitsViewModel, onOpenHabit = { nav.navigate("habit/$it") })
+                        HabitsScreen(
+                            habitsViewModel,
+                            onOpenHabit = { nav.navigate("habit/$it") },
+                            onOpenReview = { nav.navigate("review") },
+                            onOpenSettings = { nav.navigate("settings") },
+                        )
+                    }
+                    composable("review") {
+                        val habits by habitsViewModel.habits.collectAsStateWithLifecycle()
+                        val settings by habitsViewModel.reviewSettings.collectAsStateWithLifecycle()
+                        ReviewScreen(
+                            habits = habits,
+                            windowDays = settings?.intervalDays,
+                            onSetOutcome = habitsViewModel::setOutcome,
+                            onBack = { nav.popBackStack() },
+                        )
+                    }
+                    composable("settings") {
+                        val settings by habitsViewModel.reviewSettings.collectAsStateWithLifecycle()
+                        settings?.let {
+                            SettingsScreen(
+                                settings = it,
+                                onChange = habitsViewModel::setReviewSettings,
+                                onTestReview = habitsViewModel::sendTestReview,
+                                onBack = { nav.popBackStack() },
+                            )
+                        }
                     }
                     composable(
                         "habit/{id}",
@@ -54,8 +99,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_REVIEW, false)) openReviewRequest = true
+    }
+
     override fun onResume() {
         super.onResume()
         habitsViewModel.refreshToday()
+    }
+
+    companion object {
+        const val EXTRA_OPEN_REVIEW = "open_review"
     }
 }

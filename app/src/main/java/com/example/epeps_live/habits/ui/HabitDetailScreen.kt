@@ -298,7 +298,7 @@ private fun ReminderCard(
 }
 
 @Composable
-private fun SwitchRow(label: String, hint: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, hint: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -315,52 +315,20 @@ private fun SwitchRow(label: String, hint: String?, checked: Boolean, onCheckedC
 /** Left end: a reminder on every selected day. Right end: one reminder every 3 months. */
 @Composable
 private fun TaperSlider(intervalDays: Int, onChange: (Int) -> Unit) {
-    val options = ReminderTime.TAPER_DAYS
-    val saved = options.indexOf(intervalDays).takeIf { it >= 0 }
-        ?: options.indexOfFirst { it >= intervalDays }.takeIf { it >= 0 }
-        ?: options.lastIndex
-    var position by remember(saved) { mutableFloatStateOf(saved.toFloat()) }
-    val shown = position.roundToInt().coerceIn(0, options.lastIndex)
-
-    Column {
-        Text("Frequency: ${ReminderTime.taperLabel(options[shown])}")
-        Slider(
-            value = position,
-            onValueChange = { position = it },
-            onValueChangeFinished = { onChange(options[shown]) },
-            valueRange = 0f..options.lastIndex.toFloat(),
-            steps = options.size - 2,
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Every selected day", style = MaterialTheme.typography.bodySmall)
-            Text("Every 3 months", style = MaterialTheme.typography.bodySmall)
-        }
-    }
+    StepSlider(
+        title = "Frequency",
+        options = ReminderTime.TAPER_DAYS,
+        value = intervalDays,
+        label = ReminderTime::taperLabel,
+        startLabel = "Every selected day",
+        endLabel = "Every 3 months",
+        onChange = onChange,
+    )
 }
 
 @Composable
 private fun DayPicker(mask: Int, onChange: (Int) -> Unit) {
-    val letters = listOf("M", "T", "W", "T", "F", "S", "S")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        letters.forEachIndexed { index, letter ->
-            val selected = (mask shr index) and 1 == 1
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    )
-                    .clickable { onChange(mask xor (1 shl index)) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    letter,
-                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
+    DayCircles(isSelected = { (mask shr it) and 1 == 1 }, onClick = { onChange(mask xor (1 shl it)) })
 }
 
 @Composable

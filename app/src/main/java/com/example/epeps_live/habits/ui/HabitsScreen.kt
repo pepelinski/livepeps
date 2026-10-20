@@ -42,13 +42,24 @@ import com.example.epeps_live.habits.data.Outcome
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HabitsScreen(viewModel: HabitsViewModel, onOpenHabit: (Long) -> Unit) {
+fun HabitsScreen(
+    viewModel: HabitsViewModel,
+    onOpenHabit: (Long) -> Unit,
+    onOpenReview: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     val habits by viewModel.habits.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
     var showAchieved by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("Habits") }) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Habits") },
+                navigationIcon = { TextButton(onClick = onOpenReview) { Text("Review") } },
+                actions = { TextButton(onClick = onOpenSettings) { Text("Settings") } },
+            )
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = { showAdd = true }) { Text("+") }
         },
