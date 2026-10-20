@@ -42,7 +42,7 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     fun addHabit(name: String, question: String, mode: HabitMode) {
         if (name.isBlank()) return
         viewModelScope.launch {
-            val q = question.ifBlank { defaultQuestion(name, mode) }
+            val q = question.ifBlank { defaultQuestion(mode) }
             repository.addHabit(name, q, mode, today.value)
         }
     }
@@ -82,8 +82,9 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
         NotificationHelper.show(getApplication(), habit, today.value)
     }
 
-    private fun defaultQuestion(name: String, mode: HabitMode) = when (mode) {
-        HabitMode.DO -> "Did you do: ${name.trim()}?"
-        HabitMode.AVOID -> "Did you avoid: ${name.trim()}?"
+    /** Used only when the question field is left empty. The name is shown next to it, so no need to repeat it. */
+    private fun defaultQuestion(mode: HabitMode) = when (mode) {
+        HabitMode.DO -> "Did you do it today?"
+        HabitMode.AVOID -> "Did you avoid it today?"
     }
 }

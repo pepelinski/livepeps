@@ -73,7 +73,9 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 - Per habit: reminder time, weekdays, notification on/off.
 - Notification shows the question with **Yes** and **No** action buttons. Tapping records the answer
   without opening the app, then dismisses the notification.
-- The notification headline is the habit's question; the habit name is shown small. Same for DO and AVOID.
+- The notification title is the habit name and its body is only the question. Same for DO and AVOID.
+  If the question is left empty when creating a habit, it defaults to "Did you do it today?" /
+  "Did you avoid it today?" (the name is already the title, so it is not repeated).
 - **Silent option** (per habit): a second notification channel with no sound and no vibration, still
   high importance so it pops up on screen.
 - **Manual tapering** (per habit): a slider with steps 1, 2, 3, 7, 14, 30, 60, 90 days between reminders,

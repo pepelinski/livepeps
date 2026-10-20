@@ -57,8 +57,8 @@ object NotificationHelper {
         val channel = if (habit.reminderSilent) CHANNEL_SILENT else CHANNEL_NORMAL
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_habit)
-            .setContentTitle(habit.question)
-            .setSubText(habit.name)
+            .setContentTitle(habit.name)
+            .setContentText(habit.question)
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
