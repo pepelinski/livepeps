@@ -73,8 +73,12 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 - Per habit: reminder time, weekdays, notification on/off.
 - Notification shows the question with **Yes** and **No** action buttons. Tapping records the answer
   without opening the app, then dismisses the notification.
-- Reminder frequency is changed **manually** by the user per habit (daily, selected weekdays, or weekly).
-  Automatic fading is **Later**.
+- The notification headline is the habit's question; the habit name is shown small. Same for DO and AVOID.
+- **Silent option** (per habit): a second notification channel with no sound and no vibration, still
+  high importance so it pops up on screen.
+- **Manual tapering** (per habit): a slider with steps 1, 2, 3, 7, 14, 30, 60, 90 days between reminders,
+  from "every selected day" to "every 3 months". The next reminder is counted from `lastReminderDate`
+  and lands on the next selected weekday. Automatic fading (the app lowering the frequency by itself) is **Later**.
 - Reminders use exact alarms. Use `USE_EXACT_ALARM` (fine for sideloaded personal use).
 - Re-schedule all alarms after reboot (`BOOT_COMPLETED`), after app update (`MY_PACKAGE_REPLACED`),
   and after time or timezone change.
@@ -100,8 +104,10 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
-  - `reminderDays` is a bitmask, bit 0 = Monday. Database is at version 2 (auto-migration 1 to 2 added `archivedAt`);
-    exported schemas are in `app/schemas` and must be committed with every schema change.
+  - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
+  - Database is at version 3 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields).
+    Exported schemas are in `app/schemas` and must be committed with every schema change. New non-null columns
+    need `@ColumnInfo(defaultValue = ...)` for auto-migration.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`
   - unique on (habitId, date)
   - `value` is unused for YES_NO and exists so quantity habits can be added without restructuring.
@@ -111,6 +117,10 @@ Because of `Habit.type` and `HabitEntry.value`, a quantity habit (e.g. "glasses 
 add `type = QUANTITY` plus a `target` and `unit` column to `Habit` (one Room migration), let the entry
 store the number in `value`, and derive `outcome` from `value >= target`. Streak, leaderboard and
 reminder code stay unchanged because they only read `outcome`. Do not add this until asked.
+
+### Open UI notes
+- The detail screen's bottom buttons (Goal achieved / Restore / Delete) work, but the owner dislikes their
+  placement. Not urgent; revisit when the detail screen gets its next round of stats.
 
 ### Later (explicitly not now)
 - Automatic reminder fading (e.g. weekly after N clean days)
