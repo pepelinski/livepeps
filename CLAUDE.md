@@ -1,0 +1,97 @@
+# Epeps Live
+
+Personal Android app. Runs fully locally on the owner's own devices (Pixel 8a, Android 17). Never published
+to a store. **No internet permission, no network code, no analytics.** Backup/export is a later concern.
+
+The app will grow into several functions over time. Function 1 is the habit tracker below. Keep each
+function in its own package so new ones can be added without touching existing ones.
+
+## Stack
+- Kotlin, Jetpack Compose, Material 3 (already in the template)
+- Room (SQLite) for storage, added with KSP
+- AlarmManager + BroadcastReceiver for reminders, plain `NotificationCompat` actions for Yes/No
+- Single Activity, ViewModel per screen, repository in front of Room
+- minSdk 24, targetSdk 37 (template defaults; may be raised, nothing needs old devices)
+- Windows dev machine; build with `.\gradlew.bat assembleDebug`
+
+## Working rules
+- Small steps, each one builds and runs on the phone before the next starts.
+- Commit after each working step.
+- Do not add dependencies or permissions without saying why.
+- Bare bones first. Anything marked "Later" below is not to be built yet.
+
+## Function 1: Habit tracker with smart reminders
+
+### Concept
+One engine, two modes. A habit has a daily question with a yes/no answer.
+- **DO habit** ("Did you take a cold shower?"): Yes continues the streak.
+- **AVOID habit** ("Did you drink a Red Bull?"): No continues the streak (days without). Yes is a slip.
+
+### Day states (per habit, per calendar date)
+- `DONE` / `SLIPPED` are the two real answers. Stored as one outcome per (habit, date) row.
+  For DO habits: yes = DONE, no = MISSED. For AVOID habits: no = CLEAN, yes = SLIPPED.
+  Store as a neutral `outcome` enum: `SUCCESS` or `FAILURE`, so streak code is the same for both modes.
+- **No row = UNANSWERED.** Unanswered days neither extend nor break the current streak.
+- Past days can always be edited or filled in later.
+
+### Streak rules (computed from rows, never stored as counters)
+Computing from the log keeps history edits consistent and gives the leaderboard for free.
+- Current streak = number of `SUCCESS` days since the most recent `FAILURE` (unanswered days ignored).
+  - Exception for AVOID habits: "days without" is the calendar days since the last `FAILURE`
+    (unanswered days count as clean). Shown to the user as "N days without". Revisit if this feels wrong.
+- A `FAILURE` resets the current streak to 0 and ends a streak record.
+- Best streak = longest run of the above ever, per habit.
+- Totals per habit: total SUCCESS days, total FAILURE days, unanswered days.
+- **Leaderboard**: all finished and running streaks across all habits, ranked longest first.
+- Each habit card shows current streak and best streak directly.
+
+### Reminders
+- Per habit: reminder time, weekdays, notification on/off.
+- Notification shows the question with **Yes** and **No** action buttons. Tapping records the answer
+  without opening the app, then dismisses the notification.
+- Reminder frequency is changed **manually** by the user per habit (daily, selected weekdays, or weekly).
+  Automatic fading is **Later**.
+- Reminders use exact alarms. Use `USE_EXACT_ALARM` (fine for sideloaded personal use).
+- Re-schedule all alarms after reboot (`BOOT_COMPLETED`), after app update (`MY_PACKAGE_REPLACED`),
+  and after time or timezone change.
+- Request `POST_NOTIFICATIONS` at first run. Pixel has no aggressive background killing, so no
+  battery-optimisation workaround is expected; verify on device.
+
+### Weekly review
+- Once a week (default Sunday evening, configurable later), a notification and an in-app screen:
+  "You have N unanswered days. Fill them in." Lists unanswered days per habit with quick Yes/No per day.
+
+### Screens (bare bones)
+1. **Today**: list of habits with today's state, one-tap Yes/No, current and best streak on each card.
+2. **Add / edit habit**: name, question text, mode (DO or AVOID), reminder on/off, time, weekdays.
+3. **Habit detail**: history by day (editable), totals, best streak.
+4. **Leaderboard**: ranked streaks and totals across habits.
+5. **Weekly review**: unanswered days to fill in.
+
+### Data model (Room)
+- `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderTime, reminderDays, createdAt, archived)`
+- `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`
+  - unique on (habitId, date)
+  - `value` is unused for YES_NO and exists so quantity habits can be added without restructuring.
+
+### Planned extension, not built yet: quantity habits
+Because of `Habit.type` and `HabitEntry.value`, a quantity habit (e.g. "glasses of water") is a small change:
+add `type = QUANTITY` plus a `target` and `unit` column to `Habit` (one Room migration), let the entry
+store the number in `value`, and derive `outcome` from `value >= target`. Streak, leaderboard and
+reminder code stay unchanged because they only read `outcome`. Do not add this until asked.
+
+### Later (explicitly not now)
+- Automatic reminder fading (e.g. weekly after N clean days)
+- Quantity habits
+- Backup / export
+- Widgets
+- Other app functions (to be defined)
+
+## Package layout (target)
+`com.example.epeps_live`
+- `habits/data` Room entities, DAO, repository
+- `habits/domain` streak calculation (pure Kotlin, unit tested)
+- `habits/ui` screens and view models
+- `habits/reminders` alarm scheduling, receivers, notifications
+- `ui/theme` template theme
+- `MainActivity.kt` navigation host
