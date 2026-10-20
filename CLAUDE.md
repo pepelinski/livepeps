@@ -39,12 +39,25 @@ Open questions to settle with the owner before building:
 Each new function gets its own bottom-bar tab and, if it has numbers worth comparing, a table on the Score screen.
 
 ## Planned functions (order of work)
-1. Habit tracker with smart reminders (below) - being built now.
-2. Sport: shared **exercise library** (name, reps or timed, tags), then
-   - interval timer (work/rest/rounds/sets, sound and vibration, foreground service, screen stays on),
+1. Habit tracker with smart reminders (below) - **done**.
+2. Interval timer - **done** (see "Function 2" below).
+3. Sport, still to do: shared **exercise library** (name, reps or timed, tags), then
    - simple routines (ordered exercises, incl. stretch routines, can run into the timer),
    - workout gambler (random exercise + reps from the library, optional filters, spin again).
-3. Ideas, not committed: workout log feeding habits, strength progress, backup/export.
+4. **To do: non-daily goals ("routine tool")**, e.g. run 3 times a week. See below.
+5. Ideas, not committed: workout log feeding habits, strength progress, backup/export.
+
+### To do: non-daily goals (not started, decided 2026-10-20)
+Some things the owner wants to track are not daily, for example "run 3x per week". They do **not** fit the habit
+tracker as built: there a day with no "yes" is a day that counts, and every day has a question. Here a day without
+a run is normal, and what matters is whether the weekly target is met. So this needs its own tool and its own tab,
+not an extra option on habits. Not designed yet; things to settle when it is picked up:
+- The target: N times per week (maybe per month, or custom), and how a completion is logged (tap "done today").
+- What it shows: progress of the current period (e.g. 2 of 3 this week), and a streak of weeks in which the target was met.
+- Reminders suited to it: not a fixed daily question but e.g. a nudge only when the target is at risk late in the week.
+- Whether it also appears as a table on the Score screen, and whether it can link to Sport logging later (a logged run
+  counting as a completion).
+- Reuse what exists: the reminder scheduler, the review idea, the Score tables, and the same calm, collapsed UI style.
 
 ## Navigation (implemented)
 - A bottom bar (`ui/MainBottomBar.kt`) with one tab per function: **Habits**, **Timer**. Further functions each get
