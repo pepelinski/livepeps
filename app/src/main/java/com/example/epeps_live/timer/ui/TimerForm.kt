@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.example.epeps_live.timer.data.RoundOverride
 import com.example.epeps_live.timer.data.TimerPreset
 import com.example.epeps_live.timer.data.TimerRepository
+import com.example.epeps_live.timer.domain.PhaseKind
 import com.example.epeps_live.timer.domain.RoundTimes
 import com.example.epeps_live.timer.domain.TimerPlan
 import com.example.epeps_live.timer.domain.formatTime
@@ -82,6 +83,15 @@ fun TimerForm(draft: TimerPreset, overrides: List<RoundOverride>, viewModel: Tim
                     "Total: ${formatTime(TimerPlan.totalSeconds(plan))}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
+                )
+                // Spell out what the total is made of; the last round has no rest, so it is not rounds x (work + rest).
+                val parts = listOf("work" to PhaseKind.WORK, "rest" to PhaseKind.REST, "get ready" to PhaseKind.GET_READY)
+                    .map { (label, kind) -> label to plan.filter { it.kind == kind }.sumOf { it.seconds } }
+                    .filter { it.second > 0 }
+                Text(
+                    parts.joinToString(" + ") { "${it.first} ${formatTime(it.second)}" } + ". No rest after the last round.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

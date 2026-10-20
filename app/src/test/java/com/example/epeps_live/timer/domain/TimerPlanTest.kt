@@ -69,6 +69,23 @@ class TimerPlanTest {
     }
 
     @Test
+    fun totalIncludesGetReady_andGrowsWithIt() {
+        // 8 rounds of 30 s work, 7 rests of 10 s (none after the last round) = 310 s, plus the get-ready
+        fun total(getReady: Int) = TimerPlan.totalSeconds(TimerPlan.build(30, 10, 8, getReady))
+        assertEquals(310, total(0))
+        assertEquals(315, total(5))
+        assertEquals(320, total(10))
+        assertEquals("5:15", formatTime(total(5)))
+    }
+
+    @Test
+    fun totalIsTenSecondsBelowRoundsTimesWorkPlusRest_becauseTheLastRoundHasNoRest() {
+        val rounds = 8
+        val naive = rounds * (30 + 10)
+        assertEquals(naive - 10, TimerPlan.totalSeconds(TimerPlan.build(30, 10, rounds, 0)))
+    }
+
+    @Test
     fun formatTime_showsMinutesAndSeconds() {
         assertEquals("0:05", formatTime(5))
         assertEquals("1:15", formatTime(75))
