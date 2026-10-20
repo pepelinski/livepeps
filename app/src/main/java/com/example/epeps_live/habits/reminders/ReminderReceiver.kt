@@ -42,7 +42,9 @@ class ReminderReceiver : BroadcastReceiver() {
         if (habit.archived || !habit.reminderEnabled) return
         val today = LocalDate.now()
         if (!repository.hasAnswer(habitId, today)) NotificationHelper.show(context, habit, today)
-        ReminderScheduler(context).schedule(habit)
+        // Record this firing first so tapering counts from today, then schedule the next one.
+        val updated = repository.markReminded(habitId, today) ?: return
+        ReminderScheduler(context).schedule(updated)
     }
 
     private suspend fun answer(context: Context, repository: HabitRepository, habitId: Long, intent: Intent) {

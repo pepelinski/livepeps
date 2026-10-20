@@ -13,14 +13,26 @@ import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 object NotificationHelper {
-    private const val CHANNEL_ID = "habit_reminders"
+    private const val CHANNEL_NORMAL = "habit_reminders"
+    private const val CHANNEL_SILENT = "habit_reminders_silent"
 
-    /** Shows the question with Yes / No buttons. Does nothing if notifications are blocked. */
+    /**
+     * Shows the question with Yes / No buttons. Does nothing if notifications are blocked.
+     * Android decides sound per channel, so silent habits use their own channel: same on-screen
+     * pop-up, but no sound and no vibration.
+     */
     fun show(context: Context, habit: Habit, date: LocalDate) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Habit reminders", NotificationManager.IMPORTANCE_HIGH).apply {
+            NotificationChannel(CHANNEL_NORMAL, "Habit reminders", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Daily questions for your habits"
+            },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_SILENT, "Habit reminders (silent)", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Daily questions that pop up without sound or vibration"
+                setSound(null, null)
+                enableVibration(false)
             },
         )
         if (!manager.areNotificationsEnabled()) return
@@ -42,10 +54,11 @@ object NotificationHelper {
             flags,
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val channel = if (habit.reminderSilent) CHANNEL_SILENT else CHANNEL_NORMAL
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_habit)
-            .setContentTitle(habit.name)
-            .setContentText(habit.question)
+            .setContentTitle(habit.question)
+            .setSubText(habit.name)
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

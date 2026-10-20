@@ -9,6 +9,7 @@ import com.example.epeps_live.habits.data.HabitMode
 import com.example.epeps_live.habits.data.HabitRepository
 import com.example.epeps_live.habits.data.HabitWithStats
 import com.example.epeps_live.habits.data.Outcome
+import com.example.epeps_live.habits.data.ReminderSettings
 import com.example.epeps_live.habits.reminders.NotificationHelper
 import com.example.epeps_live.habits.reminders.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
@@ -56,9 +57,9 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repository.setOutcome(item.habit.id, today.value, next) }
     }
 
-    fun setReminder(habitId: Long, enabled: Boolean, minutes: Int, days: Int) {
+    fun setReminder(habitId: Long, settings: ReminderSettings) {
         viewModelScope.launch {
-            repository.updateReminder(habitId, enabled, minutes, days)?.let(scheduler::schedule)
+            repository.updateReminder(habitId, settings)?.let(scheduler::schedule)
         }
     }
 

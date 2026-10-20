@@ -28,11 +28,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,9 +48,12 @@ import androidx.core.content.ContextCompat
 import com.example.epeps_live.habits.data.Habit
 import com.example.epeps_live.habits.data.HabitMode
 import com.example.epeps_live.habits.data.HabitWithStats
+import com.example.epeps_live.habits.data.ReminderSettings
+import com.example.epeps_live.habits.data.reminderSettings
 import com.example.epeps_live.habits.reminders.ReminderTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.roundToInt
 
 private val dateFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
@@ -58,7 +63,7 @@ private val dateFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(Fo
 fun HabitDetailScreen(
     item: HabitWithStats?,
     onBack: () -> Unit,
-    onSetReminder: (enabled: Boolean, minutes: Int, days: Int) -> Unit,
+    onSetReminder: (ReminderSettings) -> Unit,
     onTestNotification: () -> Unit,
     onSetArchived: (Boolean) -> Unit,
     onDelete: () -> Unit,
@@ -183,17 +188,18 @@ fun HabitDetailScreen(
 @Composable
 private fun ReminderCard(
     habit: Habit,
-    onSet: (enabled: Boolean, minutes: Int, days: Int) -> Unit,
+    onChange: (ReminderSettings) -> Unit,
     onTest: () -> Unit,
 ) {
     val context = LocalContext.current
+    val s = habit.reminderSettings()
     var expanded by rememberSaveable { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             permissionDenied = false
-            onSet(true, habit.reminderMinutes, habit.reminderDays)
+            onChange(s.copy(enabled = true))
         } else {
             permissionDenied = true
         }
@@ -209,7 +215,11 @@ private fun ReminderCard(
                 Column {
                     Text("Reminder", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (habit.reminderEnabled) ReminderTime.describe(habit.reminderMinutes, habit.reminderDays) else "Off",
+                        if (s.enabled) {
+                            ReminderTime.describe(s.minutes, s.days, s.intervalDays) + if (s.silent) ", silent" else ""
+                        } else {
+                            "Off"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -217,25 +227,15 @@ private fun ReminderCard(
             }
 
             if (expanded) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Notify me")
-                    Switch(
-                        checked = habit.reminderEnabled,
-                        onCheckedChange = { on ->
-                            val granted = ContextCompat.checkSelfPermission(
-                                context, Manifest.permission.POST_NOTIFICATIONS,
-                            ) == PackageManager.PERMISSION_GRANTED
-                            when {
-                                !on -> onSet(false, habit.reminderMinutes, habit.reminderDays)
-                                granted -> onSet(true, habit.reminderMinutes, habit.reminderDays)
-                                else -> permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        },
-                    )
+                SwitchRow("Notify me", null, s.enabled) { on ->
+                    val granted = ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.POST_NOTIFICATIONS,
+                    ) == PackageManager.PERMISSION_GRANTED
+                    when {
+                        !on -> onChange(s.copy(enabled = false))
+                        granted -> onChange(s.copy(enabled = true))
+                        else -> permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
                 }
 
                 if (permissionDenied) {
@@ -252,27 +252,72 @@ private fun ReminderCard(
                     }) { Text("Open notification settings") }
                 }
 
+                SwitchRow("Silent", "Pops up, but no sound or vibration", s.silent) { onChange(s.copy(silent = it)) }
+
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Time: %02d:%02d".format(habit.reminderMinutes / 60, habit.reminderMinutes % 60))
+                    Text("Time: %02d:%02d".format(s.minutes / 60, s.minutes % 60))
                     TextButton(onClick = {
                         TimePickerDialog(
                             context,
-                            { _, hour, minute -> onSet(habit.reminderEnabled, hour * 60 + minute, habit.reminderDays) },
-                            habit.reminderMinutes / 60,
-                            habit.reminderMinutes % 60,
+                            { _, hour, minute -> onChange(s.copy(minutes = hour * 60 + minute)) },
+                            s.minutes / 60,
+                            s.minutes % 60,
                             true,
                         ).show()
                     }) { Text("Change") }
                 }
 
-                DayPicker(habit.reminderDays) { onSet(habit.reminderEnabled, habit.reminderMinutes, it) }
+                DayPicker(s.days) { onChange(s.copy(days = it)) }
+
+                TaperSlider(s.intervalDays) { onChange(s.copy(intervalDays = it)) }
 
                 TextButton(onClick = onTest) { Text("Send test notification") }
             }
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(label: String, hint: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label)
+            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+/** Left end: a reminder on every selected day. Right end: one reminder every 3 months. */
+@Composable
+private fun TaperSlider(intervalDays: Int, onChange: (Int) -> Unit) {
+    val options = ReminderTime.TAPER_DAYS
+    val saved = options.indexOf(intervalDays).takeIf { it >= 0 }
+        ?: options.indexOfFirst { it >= intervalDays }.takeIf { it >= 0 }
+        ?: options.lastIndex
+    var position by remember(saved) { mutableFloatStateOf(saved.toFloat()) }
+    val shown = position.roundToInt().coerceIn(0, options.lastIndex)
+
+    Column {
+        Text("Frequency: ${ReminderTime.taperLabel(options[shown])}")
+        Slider(
+            value = position,
+            onValueChange = { position = it },
+            onValueChangeFinished = { onChange(options[shown]) },
+            valueRange = 0f..options.lastIndex.toFloat(),
+            steps = options.size - 2,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Every selected day", style = MaterialTheme.typography.bodySmall)
+            Text("Every 3 months", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

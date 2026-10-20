@@ -1,5 +1,6 @@
 package com.example.epeps_live.habits.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -31,6 +32,29 @@ data class Habit(
     /** Archived means "goal achieved": hidden from daily use, history kept, reminders off. */
     val archived: Boolean = false,
     val archivedAt: LocalDate? = null,
+    /** Notification still appears on screen but never makes a sound or vibrates. */
+    @ColumnInfo(defaultValue = "0") val reminderSilent: Boolean = false,
+    /** Tapering: minimum days between reminders. 1 = every selected day. */
+    @ColumnInfo(defaultValue = "1") val reminderIntervalDays: Int = 1,
+    /** Day the last reminder was due; the next one is counted from here when tapering. */
+    val lastReminderDate: LocalDate? = null,
+)
+
+/** Everything the user can configure about a habit's reminder, edited as one unit. */
+data class ReminderSettings(
+    val enabled: Boolean,
+    val minutes: Int,
+    val days: Int,
+    val silent: Boolean,
+    val intervalDays: Int,
+)
+
+fun Habit.reminderSettings() = ReminderSettings(
+    enabled = reminderEnabled,
+    minutes = reminderMinutes,
+    days = reminderDays,
+    silent = reminderSilent,
+    intervalDays = reminderIntervalDays,
 )
 
 /** One row per habit and day. No row means the day is unanswered. */

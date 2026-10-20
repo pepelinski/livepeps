@@ -47,10 +47,21 @@ class HabitRepository(private val dao: HabitDao) {
     }
 
     /** Returns the updated habit so the caller can reschedule its alarm, or null if it is gone. */
-    suspend fun updateReminder(habitId: Long, enabled: Boolean, minutes: Int, days: Int): Habit? {
+    suspend fun updateReminder(habitId: Long, settings: ReminderSettings): Habit? {
         val habit = dao.getHabit(habitId) ?: return null
-        return habit.copy(reminderEnabled = enabled, reminderMinutes = minutes, reminderDays = days)
-            .also { dao.updateHabit(it) }
+        return habit.copy(
+            reminderEnabled = settings.enabled,
+            reminderMinutes = settings.minutes,
+            reminderDays = settings.days,
+            reminderSilent = settings.silent,
+            reminderIntervalDays = settings.intervalDays,
+        ).also { dao.updateHabit(it) }
+    }
+
+    /** Remembers when a reminder last came due, so tapering counts from it. */
+    suspend fun markReminded(habitId: Long, date: LocalDate): Habit? {
+        val habit = dao.getHabit(habitId) ?: return null
+        return habit.copy(lastReminderDate = date).also { dao.updateHabit(it) }
     }
 
     /** Archive = goal achieved. Restoring clears the flag; the history is untouched either way. */

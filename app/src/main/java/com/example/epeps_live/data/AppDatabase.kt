@@ -18,9 +18,10 @@ import java.time.LocalDate
  */
 @Database(
     entities = [Habit::class, HabitEntry::class],
-    version = 2,
+    version = 3,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
+        AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
     ],
     exportSchema = true,
 )

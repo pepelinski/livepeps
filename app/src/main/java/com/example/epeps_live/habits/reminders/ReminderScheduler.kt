@@ -20,7 +20,9 @@ class ReminderScheduler(private val context: Context) {
             cancel(habit.id)
             return
         }
-        val next = ReminderTime.next(now, habit.reminderMinutes, habit.reminderDays)
+        val next = ReminderTime.next(
+            now, habit.reminderMinutes, habit.reminderDays, habit.reminderIntervalDays, habit.lastReminderDate,
+        )
         if (next == null) {
             cancel(habit.id)
             return

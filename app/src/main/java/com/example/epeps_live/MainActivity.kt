@@ -41,9 +41,7 @@ class MainActivity : ComponentActivity() {
                         HabitDetailScreen(
                             item = item,
                             onBack = { nav.popBackStack() },
-                            onSetReminder = { enabled, minutes, days ->
-                                habitsViewModel.setReminder(id, enabled, minutes, days)
-                            },
+                            onSetReminder = { habitsViewModel.setReminder(id, it) },
                             onTestNotification = { item?.let { habitsViewModel.sendTestNotification(it.habit) } },
                             onSetArchived = { habitsViewModel.setArchived(id, it) },
                             onDelete = { habitsViewModel.delete(id) },
