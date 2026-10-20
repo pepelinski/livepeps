@@ -71,7 +71,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
   current streak, up to three longest streaks, total days success (yes plus unanswered), and last "Tracking since".
   The History calendar sits below it. "Tracking since" is the earlier of the creation date and the first answer,
   the same start the streaks and the review use, so back-filling an older answer moves it back.
-- **Leaderboard**: all finished and running streaks across all habits, ranked longest first.
+- **Score** screen: a plain overview, not a ranking. Per habit: total days, current streak, longest streak.
 - Each habit card shows current streak and best streak directly.
 
 ### Reminders
@@ -117,7 +117,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
    months, may precede the habit's creation date so real history can be back-filled; future days are locked and
    archived habits are frozen at their archive date), collapsed reminder editor, an **Edit habit** button
    (name, question and type; same form as creating one) below it, and archive / delete.
-4. **Leaderboard** (top bar of the habits page): see "Leaderboard architecture" below.
+4. **Score** (top bar of the habits page): see "Score architecture" below.
 5. **Review** and **Settings**: see "Review (implemented)" above.
 
 ### Data model (Room)
@@ -134,20 +134,21 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Planned extension, not built yet: quantity habits
 Because of `Habit.type` and `HabitEntry.value`, a quantity habit (e.g. "glasses of water") is a small change:
 add `type = QUANTITY` plus a `target` and `unit` column to `Habit` (one Room migration), let the entry
-store the number in `value`, and derive `outcome` from `value >= target`. Streak, leaderboard and
+store the number in `value`, and derive `outcome` from `value >= target`. Streak, score and
 reminder code stay unchanged because they only read `outcome`. Do not add this until asked.
 
-### Leaderboard architecture (implemented, built to take other functions later)
-- The leaderboard is app-level (`com.example.epeps_live.leaderboard`), not part of habits. It is a set of
-  **boards**; each board ranks one kind of thing in one unit (`LeaderboardBoard`: id, category, title, unit, entries).
-  Values are only compared within a board, so unlike things (streak days vs workouts) never share a ranking.
-- Each function contributes via a `LeaderboardSource` (a flow of boards). `LeaderboardViewModel.sources` is the
-  one list to add to. The screen shows one board at a time, chosen with chips, and knows nothing about habits or sport.
-  Equal values share a rank (`Ranking.rank`).
-- Habits provides three boards: **Longest streaks** (every streak ever, finished or running, across all habits,
-  top 25), **Current streaks**, **Total days**. Achieved (archived) habits stay on the boards.
-- To add sport later: write `SportLeaderboardSource` (e.g. boards "Workouts" and "Total reps") and register it.
+### Score architecture (implemented, built to take other functions later)
+- The score screen is app-level (`com.example.epeps_live.score`), not part of habits. It is a set of small
+  **tables** (`ScoreTable`: id, category, title, columns, rows of strings). Rows are not ranked or compared, so
+  unlike things (streak days vs workouts) can sit side by side, each with its own columns.
+- Each function contributes via a `ScoreSource` (a flow of tables). `ScoreViewModel.sources` is the one list to
+  add to. The screen groups tables under a heading per category and knows nothing about habits or sport.
+- Habits provides one table per type, **Do** then **Avoid** (a type with no habits is omitted), columns
+  Total / Current / Longest, habits in creation order, achieved habits last in their table marked "(achieved)".
+  There is no separate longest-streaks list and no ranking.
+- To add sport later: write `SportScoreSource` (e.g. a "Workouts" table with columns This week / Total) and register it.
 - `data/Today.kt` is the shared current-date flow; the activity refreshes it on resume.
+- The habits top bar is: Review (text, left), Score (text) and a settings gear (vector `ic_settings`, no icon library).
 
 ### Open UI notes
 - The detail screen's bottom buttons (Goal achieved / Restore / Delete) work, but the owner dislikes their

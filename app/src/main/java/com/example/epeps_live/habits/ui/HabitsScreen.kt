@@ -1,6 +1,10 @@
 package com.example.epeps_live.habits.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.res.painterResource
+import com.example.epeps_live.R
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,7 +50,7 @@ fun HabitsScreen(
     viewModel: HabitsViewModel,
     onOpenHabit: (Long) -> Unit,
     onOpenReview: () -> Unit,
-    onOpenLeaderboard: () -> Unit,
+    onOpenScore: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val habits by viewModel.habits.collectAsStateWithLifecycle()
@@ -59,8 +63,10 @@ fun HabitsScreen(
                 title = { Text("Habits") },
                 navigationIcon = { TextButton(onClick = onOpenReview) { Text("Review") } },
                 actions = {
-                    TextButton(onClick = onOpenLeaderboard) { Text("Leaderboard") }
-                    TextButton(onClick = onOpenSettings) { Text("Settings") }
+                    TextButton(onClick = onOpenScore) { Text("Score") }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
+                    }
                 },
             )
         },
