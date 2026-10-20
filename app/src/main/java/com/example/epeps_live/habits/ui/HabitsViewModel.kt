@@ -37,20 +37,17 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * [yes] is the literal answer to the question. For a DO habit yes is success; for an AVOID habit
-     * ("did you drink a Red Bull?") yes is a slip. Answering the same thing again clears the day.
+     * Yes is always a successful day, for both modes. AVOID questions are worded so that yes means
+     * "I avoided it". Answering the same thing again clears the day.
      */
     fun answer(item: HabitWithStats, yes: Boolean) {
-        val outcome = when (item.habit.mode) {
-            HabitMode.DO -> if (yes) Outcome.SUCCESS else Outcome.FAILURE
-            HabitMode.AVOID -> if (yes) Outcome.FAILURE else Outcome.SUCCESS
-        }
+        val outcome = if (yes) Outcome.SUCCESS else Outcome.FAILURE
         val next = if (item.todayOutcome == outcome) null else outcome
         viewModelScope.launch { repository.setOutcome(item.habit.id, today.value, next) }
     }
 
     private fun defaultQuestion(name: String, mode: HabitMode) = when (mode) {
         HabitMode.DO -> "Did you do: ${name.trim()}?"
-        HabitMode.AVOID -> "Did you have: ${name.trim()}?"
+        HabitMode.AVOID -> "Did you avoid: ${name.trim()}?"
     }
 }

@@ -5,6 +5,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.epeps_live.habits.ui.HabitDetailScreen
 import com.example.epeps_live.habits.ui.HabitsScreen
 import com.example.epeps_live.habits.ui.HabitsViewModel
 import com.example.epeps_live.ui.theme.Epeps_liveTheme
@@ -18,7 +26,23 @@ class MainActivity : ComponentActivity() {
         setContent {
             Epeps_liveTheme {
                 // Single function for now. A bottom navigation bar is added when the second one arrives.
-                HabitsScreen(habitsViewModel)
+                val nav = rememberNavController()
+                NavHost(nav, startDestination = "habits") {
+                    composable("habits") {
+                        HabitsScreen(habitsViewModel, onOpenHabit = { nav.navigate("habit/$it") })
+                    }
+                    composable(
+                        "habit/{id}",
+                        arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                    ) { entry ->
+                        val id = entry.arguments?.getLong("id")
+                        val habits by habitsViewModel.habits.collectAsStateWithLifecycle()
+                        HabitDetailScreen(
+                            item = habits?.firstOrNull { it.habit.id == id },
+                            onBack = { nav.popBackStack() },
+                        )
+                    }
+                }
             }
         }
     }

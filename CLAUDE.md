@@ -11,7 +11,8 @@ function in its own package so new ones can be added without touching existing o
 - Room (SQLite) for storage, added with KSP
 - AlarmManager + BroadcastReceiver for reminders, plain `NotificationCompat` actions for Yes/No
 - Single Activity, ViewModel per screen, repository in front of Room
-- minSdk 24, targetSdk 37 (template defaults; may be raised, nothing needs old devices)
+- minSdk 33, targetSdk 37 (only the owner's Pixel matters; 33 gives java.time and POST_NOTIFICATIONS)
+- Navigation Compose (string routes, NavHost in MainActivity)
 - Windows dev machine; build with `.\gradlew.bat assembleDebug`
 
 ## Working rules
@@ -39,13 +40,15 @@ function in its own package so new ones can be added without touching existing o
 
 ### Concept
 One engine, two modes. A habit has a daily question with a yes/no answer.
-- **DO habit** ("Did you take a cold shower?"): Yes continues the streak.
-- **AVOID habit** ("Did you drink a Red Bull?"): No continues the streak (days without). Yes is a slip.
+**Yes always means a successful day, in both modes.** Questions are worded accordingly.
+- **DO habit** ("Did you take a cold shower?"): yes = I did it.
+- **AVOID habit** ("Did you avoid Red Bull?"): yes = I avoided it; shown as "N days without".
+
+Habits are listed in two sections, Do and Avoid. Tapping a habit opens its detail screen (stats grow there).
 
 ### Day states (per habit, per calendar date)
-- `DONE` / `SLIPPED` are the two real answers. Stored as one outcome per (habit, date) row.
-  For DO habits: yes = DONE, no = MISSED. For AVOID habits: no = CLEAN, yes = SLIPPED.
-  Store as a neutral `outcome` enum: `SUCCESS` or `FAILURE`, so streak code is the same for both modes.
+- Stored as one `outcome` per (habit, date) row: `SUCCESS` (answered yes) or `FAILURE` (answered no).
+  The mode only changes how streaks are counted and worded, never what yes means.
 - **No row = UNANSWERED.** Unanswered days neither extend nor break the current streak.
 - Past days can always be edited or filled in later.
 

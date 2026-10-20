@@ -40,7 +40,7 @@ import com.example.epeps_live.habits.data.Outcome
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HabitsScreen(viewModel: HabitsViewModel) {
+fun HabitsScreen(viewModel: HabitsViewModel, onOpenHabit: (Long) -> Unit) {
     val habits by viewModel.habits.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
 
@@ -61,8 +61,17 @@ fun HabitsScreen(viewModel: HabitsViewModel) {
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(list, key = { it.habit.id }) { item ->
-                    HabitCard(item, onAnswer = { yes -> viewModel.answer(item, yes) })
+                for ((mode, title) in listOf(HabitMode.DO to "Do", HabitMode.AVOID to "Avoid")) {
+                    val section = list.filter { it.habit.mode == mode }
+                    if (section.isEmpty()) continue
+                    item(key = "header_$title") { SectionHeader(title) }
+                    items(section, key = { it.habit.id }) { item ->
+                        HabitCard(
+                            item,
+                            onOpen = { onOpenHabit(item.habit.id) },
+                            onAnswer = { yes -> viewModel.answer(item, yes) },
+                        )
+                    }
                 }
             }
         }
@@ -80,17 +89,22 @@ fun HabitsScreen(viewModel: HabitsViewModel) {
 }
 
 @Composable
-private fun HabitCard(item: HabitWithStats, onAnswer: (Boolean) -> Unit) {
+private fun SectionHeader(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+@Composable
+private fun HabitCard(item: HabitWithStats, onOpen: () -> Unit, onAnswer: (Boolean) -> Unit) {
     val habit = item.habit
     val stats = item.stats
-    // What the user literally answered today, derived back from the neutral outcome.
-    val answeredYes: Boolean? = when (item.todayOutcome) {
-        null -> null
-        Outcome.SUCCESS -> habit.mode == HabitMode.DO
-        Outcome.FAILURE -> habit.mode == HabitMode.AVOID
-    }
+    // Yes is always a successful day.
+    val answeredYes: Boolean? = item.todayOutcome?.let { it == Outcome.SUCCESS }
 
-    Card(Modifier.fillMaxWidth()) {
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(habit.name, style = MaterialTheme.typography.titleMedium)
             Text(habit.question, style = MaterialTheme.typography.bodyMedium)
@@ -139,8 +153,8 @@ private fun AddHabitDialog(
                     label = { Text("Question (optional)") },
                     placeholder = { Text("e.g. Did you take a cold shower?") },
                 )
-                ModeOption("Do it (yes keeps the streak)", mode == HabitMode.DO) { mode = HabitMode.DO }
-                ModeOption("Avoid it (no keeps the streak)", mode == HabitMode.AVOID) { mode = HabitMode.AVOID }
+                ModeOption("Do it (yes = I did it)", mode == HabitMode.DO) { mode = HabitMode.DO }
+                ModeOption("Avoid it (yes = I avoided it)", mode == HabitMode.AVOID) { mode = HabitMode.AVOID }
             }
         },
         confirmButton = {
