@@ -118,6 +118,7 @@ fun HabitDetailScreen(
                         StatRow(label, run.length.toString())
                     }
                     StatRow("Total days success", stats.yesDays.toString())
+                    StatRow("Tracking since", stats.startDate.format(dateFormat))
                 }
             }
 

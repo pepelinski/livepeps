@@ -46,6 +46,7 @@ fun HabitsScreen(
     viewModel: HabitsViewModel,
     onOpenHabit: (Long) -> Unit,
     onOpenReview: () -> Unit,
+    onOpenLeaderboard: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val habits by viewModel.habits.collectAsStateWithLifecycle()
@@ -57,7 +58,10 @@ fun HabitsScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Habits") },
                 navigationIcon = { TextButton(onClick = onOpenReview) { Text("Review") } },
-                actions = { TextButton(onClick = onOpenSettings) { Text("Settings") } },
+                actions = {
+                    TextButton(onClick = onOpenLeaderboard) { Text("Leaderboard") }
+                    TextButton(onClick = onOpenSettings) { Text("Settings") }
+                },
             )
         },
         floatingActionButton = {

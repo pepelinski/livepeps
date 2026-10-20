@@ -46,7 +46,8 @@ class HabitRepository(private val dao: HabitDao) {
     suspend fun countOpenDays(today: LocalDate, windowDays: Int): Int {
         val answered = dao.getAllEntries().groupBy({ it.habitId }, { it.date }).mapValues { it.value.toSet() }
         return dao.getActiveHabits().sumOf {
-            ReviewDays.open(it.createdAt, answered[it.id].orEmpty(), today, windowDays).size
+            val days = answered[it.id].orEmpty()
+            ReviewDays.open(StreakCalculator.effectiveStart(days, it.createdAt), days, today, windowDays).size
         }
     }
 

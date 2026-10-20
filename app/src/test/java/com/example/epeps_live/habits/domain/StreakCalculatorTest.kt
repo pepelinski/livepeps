@@ -91,6 +91,13 @@ class StreakCalculatorTest {
     }
 
     @Test
+    fun startDate_isTheEarlierOfCreationAndFirstAnswer() {
+        assertEquals(d(10), stats(10, 10).startDate)
+        assertEquals(d(5), stats(10, 10, 5 to SUCCESS).startDate)
+        assertEquals(d(10), stats(10, 12, 11 to SUCCESS).startDate)
+    }
+
+    @Test
     fun futureEntriesAreIgnored() {
         val s = stats(1, 2, 1 to SUCCESS, 5 to FAILURE)
         assertEquals(1, s.currentStreak)

@@ -13,6 +13,8 @@ data class StreakRun(
 )
 
 data class HabitStats(
+    /** First counted day: the habit's start, or its earliest answer if that is older. */
+    val startDate: LocalDate,
     val currentStreak: Int,
     val bestStreak: Int,
     /** Days counted as yes: answered yes plus unanswered days. Everything except the "no" days. */
@@ -39,11 +41,12 @@ object StreakCalculator {
         today: LocalDate,
     ): HabitStats {
         val known = outcomes.filterKeys { !it.isAfter(today) }.toSortedMap()
-        val first = effectiveStart(known, startDate)
+        val first = effectiveStart(known.keys, startDate)
         val runs = runs(known, first, today)
         val answeredBeforeToday = known.keys.count { it.isBefore(today) }
         val daysBeforeToday = ChronoUnit.DAYS.between(first, today).toInt()
         return HabitStats(
+            startDate = first,
             currentStreak = runs.last().length,
             bestStreak = runs.maxOf { it.length },
             yesDays = runs.sumOf { it.length },
@@ -70,8 +73,8 @@ object StreakCalculator {
     }
 
     /** Earlier of the habit's start and its earliest answer, so back-filled days are not lost. */
-    private fun effectiveStart(known: Map<LocalDate, Outcome>, startDate: LocalDate): LocalDate {
-        val earliest = known.keys.minOrNull() ?: return startDate
+    fun effectiveStart(answered: Collection<LocalDate>, startDate: LocalDate): LocalDate {
+        val earliest = answered.minOrNull() ?: return startDate
         return if (earliest.isBefore(startDate)) earliest else startDate
     }
 }

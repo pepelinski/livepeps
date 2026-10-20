@@ -67,8 +67,10 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 - Best streak = longest run of the above ever, per habit.
 - Total yes days = every counted day except the "no" days (so unanswered days are included).
 - The weekly review still lists unanswered days so mistakes can be corrected, even though they count as yes.
-- Detail screen: a compact, minimalist box at the very top with at most five plain rows (no dates, no headings):
-  current streak, the three longest streaks, total days success (yes plus unanswered). The History calendar sits below it.
+- Detail screen: a compact, minimalist box at the very top of plain rows (no dates, no headings):
+  current streak, up to three longest streaks, total days success (yes plus unanswered), and last "Tracking since".
+  The History calendar sits below it. "Tracking since" is the earlier of the creation date and the first answer,
+  the same start the streaks and the review use, so back-filling an older answer moves it back.
 - **Leaderboard**: all finished and running streaks across all habits, ranked longest first.
 - Each habit card shows current streak and best streak directly.
 
@@ -115,7 +117,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
    months, may precede the habit's creation date so real history can be back-filled; future days are locked and
    archived habits are frozen at their archive date), collapsed reminder editor, an **Edit habit** button
    (name, question and type; same form as creating one) below it, and archive / delete.
-4. **Leaderboard**: ranked streaks and totals across habits.
+4. **Leaderboard** (top bar of the habits page): see "Leaderboard architecture" below.
 5. **Review** and **Settings**: see "Review (implemented)" above.
 
 ### Data model (Room)
@@ -134,6 +136,18 @@ Because of `Habit.type` and `HabitEntry.value`, a quantity habit (e.g. "glasses 
 add `type = QUANTITY` plus a `target` and `unit` column to `Habit` (one Room migration), let the entry
 store the number in `value`, and derive `outcome` from `value >= target`. Streak, leaderboard and
 reminder code stay unchanged because they only read `outcome`. Do not add this until asked.
+
+### Leaderboard architecture (implemented, built to take other functions later)
+- The leaderboard is app-level (`com.example.epeps_live.leaderboard`), not part of habits. It is a set of
+  **boards**; each board ranks one kind of thing in one unit (`LeaderboardBoard`: id, category, title, unit, entries).
+  Values are only compared within a board, so unlike things (streak days vs workouts) never share a ranking.
+- Each function contributes via a `LeaderboardSource` (a flow of boards). `LeaderboardViewModel.sources` is the
+  one list to add to. The screen shows one board at a time, chosen with chips, and knows nothing about habits or sport.
+  Equal values share a rank (`Ranking.rank`).
+- Habits provides three boards: **Longest streaks** (every streak ever, finished or running, across all habits,
+  top 25), **Current streaks**, **Total days**. Achieved (archived) habits stay on the boards.
+- To add sport later: write `SportLeaderboardSource` (e.g. boards "Workouts" and "Total reps") and register it.
+- `data/Today.kt` is the shared current-date flow; the activity refreshes it on resume.
 
 ### Open UI notes
 - The detail screen's bottom buttons (Goal achieved / Restore / Delete) work, but the owner dislikes their

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.epeps_live.data.AppDatabase
+import com.example.epeps_live.data.Today
 import com.example.epeps_live.habits.data.Habit
 import com.example.epeps_live.habits.data.HabitMode
 import com.example.epeps_live.habits.data.HabitRepository
@@ -15,7 +16,6 @@ import com.example.epeps_live.habits.reminders.ReviewScheduler
 import com.example.epeps_live.habits.reminders.NotificationHelper
 import com.example.epeps_live.habits.reminders.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -25,7 +25,7 @@ import java.time.LocalDate
 class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = HabitRepository(AppDatabase.get(app).habitDao())
     private val scheduler = ReminderScheduler(app)
-    private val today = MutableStateFlow(LocalDate.now())
+    private val today = Today.flow
 
     val habits: StateFlow<List<HabitWithStats>?> =
         repository.observe(today)
@@ -61,9 +61,7 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Call when the app comes to the foreground so a new day is picked up. */
-    fun refreshToday() {
-        today.value = LocalDate.now()
-    }
+    fun refreshToday() = Today.refresh()
 
     fun addHabit(name: String, question: String, mode: HabitMode) {
         if (name.isBlank()) return

@@ -11,6 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.epeps_live.leaderboard.LeaderboardScreen
+import com.example.epeps_live.leaderboard.LeaderboardViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -52,8 +55,14 @@ class MainActivity : ComponentActivity() {
                             habitsViewModel,
                             onOpenHabit = { nav.navigate("habit/$it") },
                             onOpenReview = { nav.navigate("review") },
+                            onOpenLeaderboard = { nav.navigate("leaderboard") },
                             onOpenSettings = { nav.navigate("settings") },
                         )
+                    }
+                    composable("leaderboard") {
+                        val leaderboardViewModel: LeaderboardViewModel = viewModel()
+                        val boards by leaderboardViewModel.boards.collectAsStateWithLifecycle()
+                        LeaderboardScreen(boards, onBack = { nav.popBackStack() })
                     }
                     composable("review") {
                         val habits by habitsViewModel.habits.collectAsStateWithLifecycle()

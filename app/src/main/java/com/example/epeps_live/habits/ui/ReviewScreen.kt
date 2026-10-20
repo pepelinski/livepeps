@@ -59,7 +59,7 @@ fun ReviewScreen(
         if (openDays == null && habits != null && windowDays != null) {
             openDays = habits
                 .filter { !it.habit.archived }
-                .associate { it.habit.id to ReviewDays.open(it.habit.createdAt, it.outcomes.keys, today, windowDays) }
+                .associate { it.habit.id to ReviewDays.open(it.stats.startDate, it.outcomes.keys, today, windowDays) }
                 .filterValues { it.isNotEmpty() }
         }
     }
