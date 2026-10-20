@@ -17,7 +17,10 @@ function in its own package so new ones can be added without touching existing o
 
 ## Working rules
 - Small steps, each one builds and runs on the phone before the next starts.
-- Commit after each working step.
+- **Commit after every development step**, once it builds and the tests pass, with a message saying what changed
+  and why. Never leave a working feature uncommitted at the end of a session, so going back is always easy.
+  Milestones are tagged (`m1-habits-core`, `m2-habit-tracker-complete`, `m3-interval-timer`; next `m4-...`).
+  The repository is local only for now (branch `main`, no remote). Do not rewrite history.
 - Do not add dependencies or permissions without saying why.
 - Bare bones first. Anything marked "Later" below is not to be built yet.
 
