@@ -28,7 +28,9 @@ data class Habit(
     /** Bitmask, bit 0 = Monday ... bit 6 = Sunday. */
     val reminderDays: Int = 0b1111111,
     val createdAt: LocalDate,
+    /** Archived means "goal achieved": hidden from daily use, history kept, reminders off. */
     val archived: Boolean = false,
+    val archivedAt: LocalDate? = null,
 )
 
 /** One row per habit and day. No row means the day is unanswered. */

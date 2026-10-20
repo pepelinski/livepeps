@@ -4,10 +4,14 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.epeps_live.data.AppDatabase
+import com.example.epeps_live.habits.data.Habit
 import com.example.epeps_live.habits.data.HabitMode
 import com.example.epeps_live.habits.data.HabitRepository
 import com.example.epeps_live.habits.data.HabitWithStats
 import com.example.epeps_live.habits.data.Outcome
+import com.example.epeps_live.habits.reminders.NotificationHelper
+import com.example.epeps_live.habits.reminders.ReminderScheduler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,11 +21,17 @@ import java.time.LocalDate
 
 class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = HabitRepository(AppDatabase.get(app).habitDao())
+    private val scheduler = ReminderScheduler(app)
     private val today = MutableStateFlow(LocalDate.now())
 
     val habits: StateFlow<List<HabitWithStats>?> =
         repository.observe(today)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    init {
+        // Safety net: make sure every enabled reminder has an alarm whenever the app starts.
+        viewModelScope.launch(Dispatchers.IO) { scheduler.rescheduleAll(repository.reminderHabits()) }
+    }
 
     /** Call when the app comes to the foreground so a new day is picked up. */
     fun refreshToday() {
@@ -44,6 +54,31 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
         val outcome = if (yes) Outcome.SUCCESS else Outcome.FAILURE
         val next = if (item.todayOutcome == outcome) null else outcome
         viewModelScope.launch { repository.setOutcome(item.habit.id, today.value, next) }
+    }
+
+    fun setReminder(habitId: Long, enabled: Boolean, minutes: Int, days: Int) {
+        viewModelScope.launch {
+            repository.updateReminder(habitId, enabled, minutes, days)?.let(scheduler::schedule)
+        }
+    }
+
+    /** Archive = goal achieved. Its reminder stops; restoring brings the saved reminder back. */
+    fun setArchived(habitId: Long, archived: Boolean) {
+        viewModelScope.launch {
+            repository.setArchived(habitId, archived, today.value)?.let(scheduler::schedule)
+        }
+    }
+
+    fun delete(habitId: Long) {
+        viewModelScope.launch {
+            scheduler.cancel(habitId)
+            NotificationHelper.dismiss(getApplication(), habitId)
+            repository.deleteHabit(habitId)
+        }
+    }
+
+    fun sendTestNotification(habit: Habit) {
+        NotificationHelper.show(getApplication(), habit, today.value)
     }
 
     private fun defaultQuestion(name: String, mode: HabitMode) = when (mode) {

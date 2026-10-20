@@ -21,13 +21,21 @@ class HabitRepository(private val dao: HabitDao) {
             val byHabit = entries.groupBy { it.habitId }
             habits.map { habit ->
                 val outcomes = byHabit[habit.id].orEmpty().associate { it.date to it.outcome }
+                // An achieved habit is frozen at the day it was archived.
+                val asOf = habit.archivedAt ?: day
                 HabitWithStats(
                     habit = habit,
                     todayOutcome = outcomes[day],
-                    stats = StreakCalculator.calculate(habit.mode, habit.createdAt, outcomes, day),
+                    stats = StreakCalculator.calculate(habit.mode, habit.createdAt, outcomes, asOf),
                 )
             }
         }
+
+    suspend fun getHabit(id: Long): Habit? = dao.getHabit(id)
+
+    suspend fun reminderHabits(): List<Habit> = dao.getReminderHabits()
+
+    suspend fun hasAnswer(habitId: Long, date: LocalDate): Boolean = dao.getEntry(habitId, date) != null
 
     suspend fun addHabit(name: String, question: String, mode: HabitMode, today: LocalDate): Long =
         dao.insertHabit(Habit(name = name.trim(), question = question.trim(), mode = mode, createdAt = today))
@@ -37,4 +45,20 @@ class HabitRepository(private val dao: HabitDao) {
         if (outcome == null) dao.deleteEntry(habitId, date)
         else dao.upsertEntry(HabitEntry(habitId = habitId, date = date, outcome = outcome))
     }
+
+    /** Returns the updated habit so the caller can reschedule its alarm, or null if it is gone. */
+    suspend fun updateReminder(habitId: Long, enabled: Boolean, minutes: Int, days: Int): Habit? {
+        val habit = dao.getHabit(habitId) ?: return null
+        return habit.copy(reminderEnabled = enabled, reminderMinutes = minutes, reminderDays = days)
+            .also { dao.updateHabit(it) }
+    }
+
+    /** Archive = goal achieved. Restoring clears the flag; the history is untouched either way. */
+    suspend fun setArchived(habitId: Long, archived: Boolean, today: LocalDate): Habit? {
+        val habit = dao.getHabit(habitId) ?: return null
+        return habit.copy(archived = archived, archivedAt = if (archived) today else null)
+            .also { dao.updateHabit(it) }
+    }
+
+    suspend fun deleteHabit(habitId: Long) = dao.deleteHabit(habitId)
 }

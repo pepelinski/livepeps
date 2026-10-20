@@ -46,6 +46,12 @@ One engine, two modes. A habit has a daily question with a yes/no answer.
 
 Habits are listed in two sections, Do and Avoid. Tapping a habit opens its detail screen (stats grow there).
 
+### Archive = "goal achieved", and delete
+- On the detail screen: **Goal achieved** archives the habit (`archived`, `archivedAt`). It leaves the Do/Avoid
+  lists and shows in a collapsed "Achieved (n)" section; reminders stop; history is kept and its stats freeze at
+  the archive date. **Restore** brings it back.
+- **Delete** removes the habit and all its answers permanently (confirmation dialog). For mistakes.
+
 ### Day states (per habit, per calendar date)
 - Stored as one `outcome` per (habit, date) row: `SUCCESS` (answered yes) or `FAILURE` (answered no).
   The mode only changes how streaks are counted and worded, never what yes means.
@@ -72,8 +78,14 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 - Reminders use exact alarms. Use `USE_EXACT_ALARM` (fine for sideloaded personal use).
 - Re-schedule all alarms after reboot (`BOOT_COMPLETED`), after app update (`MY_PACKAGE_REPLACED`),
   and after time or timezone change.
-- Request `POST_NOTIFICATIONS` at first run. Pixel has no aggressive background killing, so no
-  battery-optimisation workaround is expected; verify on device.
+- `POST_NOTIFICATIONS` is requested the first time a reminder is switched on (not at first run).
+  Pixel has no aggressive background killing, so no battery-optimisation workaround is expected; verify on device.
+- **Implemented:** one pending alarm per habit (`ReminderScheduler`), `ReminderReceiver` shows the notification
+  unless today is already answered and then schedules the next one, `SystemEventsReceiver` re-schedules after
+  boot / app update / time or timezone change, and the app re-schedules everything on start as a safety net.
+  The answer travels with the notification's date, so a late tap counts for the day it asked about.
+- Reminders are edited on the habit's detail screen in a collapsed "Reminder" card (summary line when closed;
+  switch, time, weekday toggles and a test-notification button when open). Nothing else is exposed on the overview.
 
 ### Weekly review
 - Once a week (default Sunday evening, configurable later), a notification and an in-app screen:
@@ -87,7 +99,9 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 5. **Weekly review**: unanswered days to fill in.
 
 ### Data model (Room)
-- `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderTime, reminderDays, createdAt, archived)`
+- `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
+  - `reminderDays` is a bitmask, bit 0 = Monday. Database is at version 2 (auto-migration 1 to 2 added `archivedAt`);
+    exported schemas are in `app/schemas` and must be committed with every schema change.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`
   - unique on (habitId, date)
   - `value` is unused for YES_NO and exists so quantity habits can be added without restructuring.

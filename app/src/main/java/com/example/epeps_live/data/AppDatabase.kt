@@ -1,6 +1,7 @@
 package com.example.epeps_live.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -17,7 +18,10 @@ import java.time.LocalDate
  */
 @Database(
     entities = [Habit::class, HabitEntry::class],
-    version = 1,
+    version = 2,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2), // habits.archivedAt
+    ],
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

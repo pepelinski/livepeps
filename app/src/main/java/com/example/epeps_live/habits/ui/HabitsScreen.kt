@@ -1,5 +1,7 @@
 package com.example.epeps_live.habits.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +45,7 @@ import com.example.epeps_live.habits.data.Outcome
 fun HabitsScreen(viewModel: HabitsViewModel, onOpenHabit: (Long) -> Unit) {
     val habits by viewModel.habits.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
+    var showAchieved by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = { CenterAlignedTopAppBar(title = { Text("Habits") }) },
@@ -62,7 +65,7 @@ fun HabitsScreen(viewModel: HabitsViewModel, onOpenHabit: (Long) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 for ((mode, title) in listOf(HabitMode.DO to "Do", HabitMode.AVOID to "Avoid")) {
-                    val section = list.filter { it.habit.mode == mode }
+                    val section = list.filter { it.habit.mode == mode && !it.habit.archived }
                     if (section.isEmpty()) continue
                     item(key = "header_$title") { SectionHeader(title) }
                     items(section, key = { it.habit.id }) { item ->
@@ -71,6 +74,29 @@ fun HabitsScreen(viewModel: HabitsViewModel, onOpenHabit: (Long) -> Unit) {
                             onOpen = { onOpenHabit(item.habit.id) },
                             onAnswer = { yes -> viewModel.answer(item, yes) },
                         )
+                    }
+                }
+
+                val achieved = list.filter { it.habit.archived }
+                if (achieved.isNotEmpty()) {
+                    item(key = "header_achieved") {
+                        Row(
+                            Modifier.fillMaxWidth().clickable { showAchieved = !showAchieved },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SectionHeader("Achieved (${achieved.size})")
+                            Text(
+                                if (showAchieved) "Hide" else "Show",
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                    }
+                    if (showAchieved) {
+                        items(achieved, key = { it.habit.id }) { item ->
+                            AchievedCard(item, onOpen = { onOpenHabit(item.habit.id) })
+                        }
                     }
                 }
             }
@@ -85,6 +111,19 @@ fun HabitsScreen(viewModel: HabitsViewModel, onOpenHabit: (Long) -> Unit) {
                 showAdd = false
             },
         )
+    }
+}
+
+@Composable
+private fun AchievedCard(item: HabitWithStats, onOpen: () -> Unit) {
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(item.habit.name, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Best streak: ${item.stats.bestStreak}  |  ${item.habit.mode.name.lowercase()} habit",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
 

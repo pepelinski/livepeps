@@ -35,11 +35,18 @@ class MainActivity : ComponentActivity() {
                         "habit/{id}",
                         arguments = listOf(navArgument("id") { type = NavType.LongType }),
                     ) { entry ->
-                        val id = entry.arguments?.getLong("id")
+                        val id = entry.arguments?.getLong("id") ?: -1L
                         val habits by habitsViewModel.habits.collectAsStateWithLifecycle()
+                        val item = habits?.firstOrNull { it.habit.id == id }
                         HabitDetailScreen(
-                            item = habits?.firstOrNull { it.habit.id == id },
+                            item = item,
                             onBack = { nav.popBackStack() },
+                            onSetReminder = { enabled, minutes, days ->
+                                habitsViewModel.setReminder(id, enabled, minutes, days)
+                            },
+                            onTestNotification = { item?.let { habitsViewModel.sendTestNotification(it.habit) } },
+                            onSetArchived = { habitsViewModel.setArchived(id, it) },
+                            onDelete = { habitsViewModel.delete(id) },
                         )
                     }
                 }

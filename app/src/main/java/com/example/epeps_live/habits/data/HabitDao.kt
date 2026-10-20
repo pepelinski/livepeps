@@ -10,17 +10,31 @@ import java.time.LocalDate
 
 @Dao
 interface HabitDao {
-    @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY id")
+    /** All habits including archived ones; the UI splits them. */
+    @Query("SELECT * FROM habits ORDER BY id")
     fun observeHabits(): Flow<List<Habit>>
 
     @Query("SELECT * FROM habit_entries")
     fun observeAllEntries(): Flow<List<HabitEntry>>
+
+    @Query("SELECT * FROM habits WHERE id = :id")
+    suspend fun getHabit(id: Long): Habit?
+
+    @Query("SELECT * FROM habits WHERE archived = 0 AND reminderEnabled = 1")
+    suspend fun getReminderHabits(): List<Habit>
+
+    @Query("SELECT * FROM habit_entries WHERE habitId = :habitId AND date = :date")
+    suspend fun getEntry(habitId: Long, date: LocalDate): HabitEntry?
 
     @Insert
     suspend fun insertHabit(habit: Habit): Long
 
     @Update
     suspend fun updateHabit(habit: Habit)
+
+    /** Answers are removed with it through the foreign key cascade. */
+    @Query("DELETE FROM habits WHERE id = :id")
+    suspend fun deleteHabit(id: Long)
 
     /** The unique (habitId, date) index makes this replace an existing answer for that day. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)

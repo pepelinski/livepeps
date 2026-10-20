@@ -1,0 +1,63 @@
+package com.example.epeps_live.habits.reminders
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import com.example.epeps_live.data.AppDatabase
+import com.example.epeps_live.habits.data.HabitRepository
+import com.example.epeps_live.habits.data.Outcome
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+/**
+ * Handles three things, all for one habit:
+ * - [ACTION_REMIND]: the alarm fired. Show the notification unless today is already answered,
+ *   then schedule the next occurrence.
+ * - [ACTION_YES] / [ACTION_NO]: a button on the notification was tapped. Record the answer.
+ */
+class ReminderReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val habitId = intent.getLongExtra(EXTRA_HABIT_ID, -1L)
+        if (habitId < 0) return
+        val app = context.applicationContext
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val repository = HabitRepository(AppDatabase.get(app).habitDao())
+                when (intent.action) {
+                    ACTION_REMIND -> remind(app, repository, habitId)
+                    ACTION_YES, ACTION_NO -> answer(app, repository, habitId, intent)
+                }
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    private suspend fun remind(context: Context, repository: HabitRepository, habitId: Long) {
+        val habit = repository.getHabit(habitId) ?: return
+        if (habit.archived || !habit.reminderEnabled) return
+        val today = LocalDate.now()
+        if (!repository.hasAnswer(habitId, today)) NotificationHelper.show(context, habit, today)
+        ReminderScheduler(context).schedule(habit)
+    }
+
+    private suspend fun answer(context: Context, repository: HabitRepository, habitId: Long, intent: Intent) {
+        // The date travels with the notification so a late tap still counts for the day it asked about.
+        val date = LocalDate.ofEpochDay(intent.getLongExtra(EXTRA_DATE, LocalDate.now().toEpochDay()))
+        val outcome = if (intent.action == ACTION_YES) Outcome.SUCCESS else Outcome.FAILURE
+        repository.setOutcome(habitId, date, outcome)
+        NotificationHelper.dismiss(context, habitId)
+    }
+
+    companion object {
+        const val ACTION_REMIND = "com.example.epeps_live.REMIND"
+        const val ACTION_YES = "com.example.epeps_live.ANSWER_YES"
+        const val ACTION_NO = "com.example.epeps_live.ANSWER_NO"
+        const val EXTRA_HABIT_ID = "habit_id"
+        const val EXTRA_DATE = "date_epoch_day"
+    }
+}
