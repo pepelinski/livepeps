@@ -1,4 +1,4 @@
-package com.example.epeps_live.ui
+﻿package com.example.epeps_live.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,7 +37,7 @@ fun CategoryCard(
     content: @Composable () -> Unit,
 ) {
     val color = ColorPalette.color(colorIndex)
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = tintedCardColors(colorIndex)) {
         Row(Modifier.height(IntrinsicSize.Min)) {
             if (color != null) {
                 Box(Modifier.fillMaxHeight().width(6.dp).background(color, RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp)))
@@ -66,3 +66,4 @@ fun CategoryCard(
         }
     }
 }
+

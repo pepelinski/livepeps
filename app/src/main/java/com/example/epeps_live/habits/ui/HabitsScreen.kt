@@ -1,4 +1,4 @@
-package com.example.epeps_live.habits.ui
+﻿package com.example.epeps_live.habits.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +13,7 @@ import com.example.epeps_live.ui.ColorDot
 import com.example.epeps_live.ui.ColorPalette
 import com.example.epeps_live.ui.ColorPickerDialog
 import com.example.epeps_live.ui.MainBottomBar
+import com.example.epeps_live.ui.tintedCardColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -180,7 +181,7 @@ private fun HabitCard(item: HabitWithStats, onOpen: () -> Unit, onAnswer: (Boole
 
     val accent = ColorPalette.color(habit.colorIndex)
 
-    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth(), colors = tintedCardColors(habit.colorIndex)) {
         Row(Modifier.height(IntrinsicSize.Min)) {
             // The habit's colour as a bar down the left edge, when it has one.
             if (accent != null) {
@@ -282,3 +283,5 @@ private fun ModeOption(label: String, selected: Boolean, onSelect: () -> Unit) {
         Text(label, Modifier.padding(start = 8.dp))
     }
 }
+
+

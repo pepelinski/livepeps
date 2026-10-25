@@ -1,4 +1,4 @@
-package com.example.epeps_live.ui
+﻿package com.example.epeps_live.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -76,7 +77,7 @@ fun ColorPickerDialog(title: String, selected: Int, onPick: (Int) -> Unit, onDis
                                     .clickable { onPick(index) },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (index == selected) Text("✓", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                                if (index == selected) Text("âœ“", color = Color.White, style = MaterialTheme.typography.titleMedium)
                             }
                         }
                     }
@@ -87,3 +88,12 @@ fun ColorPickerDialog(title: String, selected: Int, onPick: (Int) -> Unit, onDis
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
+
+/** Card colours for a picked palette colour: the colour softly blended into the normal card, text unchanged. */
+@Composable
+fun tintedCardColors(colorIndex: Int): androidx.compose.material3.CardColors {
+    val base = androidx.compose.material3.CardDefaults.cardColors()
+    val tint = ColorPalette.color(colorIndex) ?: return base
+    return androidx.compose.material3.CardDefaults.cardColors(containerColor = tint.copy(alpha = 0.28f).compositeOver(base.containerColor))
+}
+
