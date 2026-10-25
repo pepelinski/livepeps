@@ -19,6 +19,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.epeps_live.exercises.ui.ExercisesScreen
 import com.example.epeps_live.exercises.ui.ExercisesViewModel
+import com.example.epeps_live.gambler.ui.GamblerScreen
+import com.example.epeps_live.gambler.ui.GamblerViewModel
 import com.example.epeps_live.habits.ui.HabitDetailScreen
 import com.example.epeps_live.habits.ui.HabitsScreen
 import com.example.epeps_live.habits.ui.HabitsViewModel
@@ -164,6 +166,10 @@ class MainActivity : ComponentActivity() {
                             viewModel = routinesViewModel,
                             onBack = { nav.popBackStack() },
                         )
+                    }
+                    composable("gambler") {
+                        val gamblerViewModel: GamblerViewModel = viewModel()
+                        GamblerScreen(gamblerViewModel, onSelectTab = goToTab)
                     }
                     composable("exercises") {
                         val exercisesViewModel: ExercisesViewModel = viewModel()

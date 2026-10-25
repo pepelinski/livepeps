@@ -19,7 +19,7 @@ function in its own package so new ones can be added without touching existing o
 - Small steps, each one builds and runs on the phone before the next starts.
 - **Commit after every development step**, once it builds and the tests pass, with a message saying what changed
   and why. Never leave a working feature uncommitted at the end of a session, so going back is always easy.
-  Milestones are tagged (`m1-habits-core`, `m2-habit-tracker-complete`, `m3-interval-timer`; next `m4-...`).
+  Milestones are tagged (`m1-habits-core`, `m2-habit-tracker-complete`, `m3-interval-timer`, `m4-sport`; next `m5-...`).
   The repository is local only for now (branch `main`, no remote). Do not rewrite history.
 - Do not add dependencies or permissions without saying why.
 - Bare bones first. Anything marked "Later" below is not to be built yet.
@@ -31,7 +31,7 @@ function in its own package so new ones can be added without touching existing o
   switch to a home screen with one tile per function.
 - Each function lives in its own package and must not depend on another function's UI.
 
-## Sport side: exercise library, routines, workout gambler (in progress, started 2026-10-25)
+## Sport side: exercise library, routines, workout gambler (done 2026-10-25)
 Decisions made with the owner:
 - **Exercise** = name, **category** (free text the owner can invent: Functional, Stretch, Balance, ...), **kind**
   (reps or timed), a **min-max range** (reps, or seconds; the gambler draws its random amount from it) and
@@ -41,7 +41,21 @@ Decisions made with the owner:
   timed ones, then next). Stretch routines work the same way. They do **not** run through the interval timer.
 - **Starter list**: 31 editable common exercises are added once on first use (never again, even if all are deleted).
 - Each function gets its own bottom-bar tab: Habits, Timer, Routines, Gambler, Exercises (five is the maximum).
-Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler.
+Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (done). Milestone tag `m4-sport`.
+
+### Workout gambler (implemented, package `gambler`)
+- **Gambler tab**: a large result card and a big **Spin** button. One tap draws a random exercise from the library and
+  an amount from that exercise's min-max range (`ExerciseAmounts.random`: any whole number of reps, or a multiple of
+  5 seconds). A short roll through names plays before it lands. Timed results come with the shared countdown
+  (`ui/ExerciseCountdown`, same beeps and global sound / vibration as the interval timer); the screen stays on while
+  one is showing. Reps results just show the amount.
+- **Filters** are folded away: a card "Filters / All exercises" (or "8 of 31 exercises") that opens to category and
+  equipment chips (multi-select, built from what the library actually contains) and "Clear filters". An empty
+  selection means no restriction; the two filters combine; matching ignores case.
+- Spinning never repeats the exercise drawn last time when there is any other choice (`Gambler.spin`).
+- Filters and the last result live in `GamblerViewModel`, so switching tabs keeps them; nothing is stored in the
+  database. No workout log yet (idea, not committed).
+- Pure logic in `gambler/domain/Gambler` is unit tested; the gambler reads the library only through `ExerciseRepository`.
 
 ### Routines (implemented, package `routines`)
 - Data (database v8): `routines` (name) and `routine_steps` (routine, position 0..n-1, exercise, amount in reps or
@@ -74,9 +88,9 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler.
 ## Planned functions (order of work)
 1. Habit tracker with smart reminders (below) - **done**.
 2. Interval timer - **done** (see "Function 2" below).
-3. Sport (in progress, see "Sport side"): **exercise library** (done), then
-   - simple routines (done: ordered exercises, incl. stretch routines, stepped through on their own screen),
-   - workout gambler (random exercise + amount from the library, optional filters, spin again).
+3. Sport (**done**, see "Sport side"): **exercise library**, simple **routines** (ordered exercises, incl. stretch
+   routines, stepped through on their own screen) and the **workout gambler** (random exercise + amount from the
+   library, optional filters, spin again).
 4. **To do: non-daily goals and recurring tasks ("routine tool")**: e.g. run 3 times a week, or a chore that needs
    doing every week or month. See below.
 5. **To do: training window timer** (a long countdown with a home-screen widget), e.g. "next training within 72 h".
@@ -123,8 +137,10 @@ happen within at most that time. Not designed yet; things to settle when it is p
 - Starting it could later be tied to the sport log, so a logged training starts the countdown automatically.
 
 ## Navigation (implemented)
-- A bottom bar (`ui/MainBottomBar.kt`) with one tab per function: **Habits**, **Timer**. Further functions each get
-  their own tab (add an item there and a route in `MainActivity`). Tab icons are small vector drawables, no icon library.
+- A bottom bar (`ui/MainBottomBar.kt`) with one tab per function: **Habits**, **Timer**, **Routines**, **Gambler**,
+  **Exercises**. Five is the most a bottom bar should hold, so the next function needs a different layout (e.g. a
+  home screen with tiles, or grouping the sport tabs under one). Add an item there and a route in `MainActivity`.
+  Tab icons are small vector drawables, no icon library.
 - Notifications open screens through the intent extra `MainActivity.EXTRA_DESTINATION` (a route such as `review` or
   `timer/run`); the activity navigates there once.
 
