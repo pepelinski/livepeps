@@ -1,4 +1,4 @@
-package com.example.epeps_live.timer.service
+﻿package com.example.epeps_live.timer.service
 
 import com.example.epeps_live.timer.domain.Phase
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,6 +10,8 @@ data class PreparedTimer(
     val plan: List<Phase>,
     val sound: Boolean,
     val vibration: Boolean,
+    /** What to record in the workout log when it runs to its end. */
+    val kind: com.example.epeps_live.workouts.data.WorkoutKind = com.example.epeps_live.workouts.data.WorkoutKind.TIMER,
 )
 
 /** What the run screen and the notification show. Equal states are not re-emitted, so it changes once a second. */
@@ -36,3 +38,4 @@ object TimerSession {
         mutableState.value = state
     }
 }
+

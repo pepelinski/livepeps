@@ -1,4 +1,4 @@
-package com.example.epeps_live.goals.domain
+﻿package com.example.epeps_live.goals.domain
 
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -33,6 +33,22 @@ object GoalStats {
         return GoalProgress(done, target, streak, today in dates)
     }
 
+    /** The longest run of weeks (from the week the goal was created; the current week only once met) in which the target was met. */
+    fun bestStreak(target: Int, dates: Collection<LocalDate>, createdOn: LocalDate, today: LocalDate): Int {
+        val perWeek = dates.groupingBy { weekStart(it) }.eachCount()
+        val thisWeek = weekStart(today)
+        var best = 0
+        var run = 0
+        var week = weekStart(createdOn)
+        while (!week.isAfter(thisWeek)) {
+            val met = (perWeek[week] ?: 0) >= target
+            if (met) run++ else if (week != thisWeek) run = 0
+            best = maxOf(best, run)
+            week = week.plusWeeks(1)
+        }
+        return best
+    }
+
     /** Still short of the target with hardly any slack left in the week: needing as many days as remain, or all but one. */
     fun atRisk(target: Int, done: Int, today: LocalDate): Boolean {
         val needed = target - done
@@ -48,3 +64,4 @@ object GoalStats {
         return candidate
     }
 }
+

@@ -1,4 +1,4 @@
-package com.example.epeps_live.routines.ui
+﻿package com.example.epeps_live.routines.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -49,6 +49,14 @@ class RoutinesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun routine(id: Long): Flow<Routine?> = routines.observeRoutine(id)
 
+    /** Records a routine that was stepped through to Finish. */
+    fun logFinished(name: String) {
+        viewModelScope.launch {
+            com.example.epeps_live.workouts.data.WorkoutRepository(database.workoutDao())
+                .log(com.example.epeps_live.workouts.data.WorkoutKind.ROUTINE, name, 0)
+        }
+    }
+
     fun steps(id: Long): Flow<List<StepRow>> = routines.observeSteps(id)
 
     fun create(onCreated: (Long) -> Unit) {
@@ -83,3 +91,4 @@ class RoutinesViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { routines.setAmount(routineId, position, amount) }
     }
 }
+

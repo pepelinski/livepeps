@@ -25,6 +25,8 @@ import com.example.epeps_live.goals.data.Goal
 import com.example.epeps_live.goals.data.GoalCompletion
 import com.example.epeps_live.goals.data.GoalDao
 import com.example.epeps_live.tasks.data.Task
+import com.example.epeps_live.workouts.data.WorkoutDao
+import com.example.epeps_live.workouts.data.WorkoutLog
 import com.example.epeps_live.tasks.data.TaskDao
 import com.example.epeps_live.timer.data.RoundOverride
 import com.example.epeps_live.timer.data.TimerDao
@@ -43,7 +45,7 @@ import java.time.LocalDate
         Exercise::class, SportSettings::class,
         Routine::class, RoutineStep::class,
         Task::class, CategoryColor::class,
-        Goal::class, GoalCompletion::class,
+        Goal::class, GoalCompletion::class, WorkoutLog::class,
     ],
     version = AppDatabase.VERSION,
     autoMigrations = [
@@ -63,6 +65,7 @@ import java.time.LocalDate
         AutoMigration(from = 13, to = 14), // tasks.colorIndex
         AutoMigration(from = 14, to = 15), // new tables goals, goal_completions
         AutoMigration(from = 15, to = 16), // tasks.reminderHours
+        AutoMigration(from = 16, to = 17), // new table workout_log
     ],
     exportSchema = true,
 )
@@ -74,6 +77,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun routineDao(): RoutineDao
     abstract fun taskDao(): TaskDao
     abstract fun goalDao(): GoalDao
+    abstract fun workoutDao(): WorkoutDao
     abstract fun categoryColorDao(): CategoryColorDao
 
     companion object {
@@ -90,7 +94,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
 
         /** The schema version; every schema change raises it and adds an auto-migration above. */
-        const val VERSION = 16
+        const val VERSION = 17
 
         const val FILE_NAME = "epeps_live.db"
 
@@ -116,5 +120,6 @@ class Converters {
     @TypeConverter
     fun toEpochDay(date: LocalDate?): Long? = date?.toEpochDay()
 }
+
 
 

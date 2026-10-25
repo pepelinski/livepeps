@@ -1,4 +1,4 @@
-package com.example.epeps_live.timer.service
+﻿package com.example.epeps_live.timer.service
 
 import android.app.Notification
 import android.app.NotificationManager
@@ -36,6 +36,8 @@ class TimerService : Service() {
     private var name = ""
     private var loop: Job? = null
     private var lastNotified: TimerUiState? = null
+    private var kind = com.example.epeps_live.workouts.data.WorkoutKind.TIMER
+    private var logged = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -78,6 +80,8 @@ class TimerService : Service() {
         loop?.cancel()
         alerts?.release()
         name = prepared.name
+        kind = prepared.kind
+        logged = false
         val newEngine = TimerEngine(prepared.plan)
         engine = newEngine
         alerts = AlertPlayer(this, prepared.sound, prepared.vibration)
@@ -107,10 +111,26 @@ class TimerService : Service() {
 
     private fun finish() {
         loop?.cancel()
+        logFinished()
         setAwake(false)
         // Leave a dismissible "complete" notification behind; the run screen shows the result too.
         stopForeground(STOP_FOREGROUND_DETACH)
         stopSelf()
+    }
+
+    /** Records a workout that ran to its end (not one that was stopped), once. */
+    private fun logFinished() {
+        val finished = engine ?: return
+        if (logged) return
+        logged = true
+        val workoutName = name
+        val workoutKind = kind
+        val seconds = finished.plan.sumOf { it.seconds }
+        val app = applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            com.example.epeps_live.workouts.data.WorkoutRepository(com.example.epeps_live.data.AppDatabase.get(app).workoutDao())
+                .log(workoutKind, workoutName, seconds)
+        }
     }
 
     private fun stop() {
@@ -200,3 +220,4 @@ class TimerService : Service() {
             Intent(context, TimerService::class.java).setAction(action)
     }
 }
+

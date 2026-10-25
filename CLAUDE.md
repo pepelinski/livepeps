@@ -375,7 +375,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 16 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 17 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
     spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`, 11 to 12 added `tasks.dueMinutes` and `tasks.showInWidget`, 12 to 13 added `habits.colorIndex` and `category_colors`).
@@ -400,7 +400,12 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - Habits provides one table per type, **Do** then **Avoid** (a type with no habits is omitted), columns
   Total / Current / Longest, habits in creation order, achieved habits last in their table marked "(achieved)".
   There is no separate longest-streaks list and no ranking.
-- To add sport later: write `SportScoreSource` (e.g. a "Workouts" table with columns This week / Total) and register it.
+- **Sport and goals on the Score screen** (2026-10-25): `workouts/` keeps a log (`workout_log`, database v17: date, kind, name,
+  seconds) of finished sessions: an interval timer or jump rope workout that ran to its end (logged by `TimerService`, not
+  when stopped), a routine stepped through to Finish, and a gambler result marked **Did it**. `SportScoreSource` shows a
+  **Sessions** table (rows All sport / Interval timer / Jump rope / Routines / Gambler; columns Week / Month / Total) and a
+  **Time** table (timer and jump rope only, since routines and gambler have no planned length). `GoalsScoreSource` shows
+  **Weekly goals** (This week "2 / 3", In a row, Best). Weeks run Monday to Sunday. Tables with no data are left out.
 - `data/Today.kt` is the shared current-date flow; the activity refreshes it on resume.
 - The habits top bar is: Review (text, left), Score (text) and a settings gear (vector `ic_settings`, no icon library).
 
@@ -423,6 +428,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 

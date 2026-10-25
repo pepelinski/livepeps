@@ -1,4 +1,4 @@
-package com.example.epeps_live.gambler.ui
+﻿package com.example.epeps_live.gambler.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /** Holds the filters and the last result, so switching tabs does not lose them. */
@@ -51,9 +52,26 @@ class GamblerViewModel(app: Application) : AndroidViewModel(app) {
         mutableFilters.value = filters
     }
 
+    /** Records the current result as done; it can only be logged once per spin. */
+    fun logDone() {
+        val result = mutablePick.value ?: return
+        if (mutableLogged.value == mutableSpins.value) return
+        mutableLogged.value = mutableSpins.value
+        viewModelScope.launch {
+            com.example.epeps_live.workouts.data.WorkoutRepository(database.workoutDao())
+                .log(com.example.epeps_live.workouts.data.WorkoutKind.GAMBLER, result.exercise.name, if (result.exercise.kind == com.example.epeps_live.exercises.data.ExerciseKind.TIMED) result.amount else 0)
+        }
+    }
+
+    private val mutableLogged = MutableStateFlow(-1)
+
+    /** The spin whose result was logged as done, so the screen can show it as done. */
+    val loggedSpin: StateFlow<Int> = mutableLogged
+
     fun spin() {
         val result = Gambler.spin(library.value, mutableFilters.value, mutablePick.value?.exercise?.id, Random.Default)
         mutablePick.value = result
         mutableSpins.value += 1
     }
 }
+

@@ -1,4 +1,4 @@
-package com.example.epeps_live.routines.ui
+﻿package com.example.epeps_live.routines.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -103,10 +103,17 @@ fun RoutineRunScreen(routineId: Long, viewModel: RoutinesViewModel, onBack: () -
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { index-- }, enabled = index > 0, modifier = Modifier.weight(1f)) { Text("Back") }
-            Button(onClick = { index++ }, modifier = Modifier.weight(2f)) {
+            Button(
+                onClick = {
+                    if (index == steps.lastIndex) viewModel.logFinished(routine?.name.orEmpty())
+                    index++
+                },
+                modifier = Modifier.weight(2f),
+            ) {
                 Text(if (index == steps.lastIndex) "Finish" else "Next")
             }
         }
         TextButton(onClick = onBack) { Text("Leave routine") }
     }
 }
+

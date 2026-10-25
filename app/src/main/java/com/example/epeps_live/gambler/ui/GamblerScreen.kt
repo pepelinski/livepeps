@@ -1,4 +1,4 @@
-package com.example.epeps_live.gambler.ui
+﻿package com.example.epeps_live.gambler.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +19,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +61,7 @@ fun GamblerScreen(viewModel: GamblerViewModel, onSelectTab: (String) -> Unit, on
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val pick by viewModel.pick.collectAsStateWithLifecycle()
     val spins by viewModel.spins.collectAsStateWithLifecycle()
+    val loggedSpin by viewModel.loggedSpin.collectAsStateWithLifecycle()
     val alerts by viewModel.alerts.collectAsStateWithLifecycle()
     val colors by viewModel.categoryColors.collectAsStateWithLifecycle()
     var showFilters by rememberSaveable { mutableStateOf(false) }
@@ -142,6 +144,14 @@ fun GamblerScreen(viewModel: GamblerViewModel, onSelectTab: (String) -> Unit, on
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) { Text("Spin", fontSize = 20.sp) }
 
+            if (pick != null && !rolling) {
+                OutlinedButton(
+                    onClick = viewModel::logDone,
+                    enabled = loggedSpin != spins,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (loggedSpin == spins) "Done, counted" else "Did it") }
+            }
+
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
@@ -203,3 +213,4 @@ fun GamblerScreen(viewModel: GamblerViewModel, onSelectTab: (String) -> Unit, on
         }
     }
 }
+

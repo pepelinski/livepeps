@@ -1,4 +1,4 @@
-package com.example.epeps_live.goals
+﻿package com.example.epeps_live.goals
 
 import com.example.epeps_live.goals.domain.GoalStats
 import org.junit.Assert.assertEquals
@@ -52,6 +52,17 @@ class GoalStatsTest {
     }
 
     @Test
+    fun bestStreak_isTheLongestRunOfMetWeeks() {
+        fun week(offset: Long, n: Int) = (0 until n).map { monday.minusWeeks(offset).plusDays(it.toLong()) }
+        // weeks -6..-4 met (3), -3 missed, -2 and -1 met (2); current week not yet met
+        val dates = week(6, 3) + week(5, 3) + week(4, 3) + week(2, 3) + week(1, 3)
+        assertEquals(3, GoalStats.bestStreak(3, dates, monday.minusWeeks(8), monday.plusDays(1)))
+        // once the current week is met the recent run grows to 3, tying the old one
+        assertEquals(3, GoalStats.bestStreak(3, dates + week(0, 3), monday.minusWeeks(8), monday.plusDays(2)))
+        assertEquals(0, GoalStats.bestStreak(3, emptyList(), monday.minusWeeks(2), monday))
+    }
+
+    @Test
     fun atRisk_dependsOnSlackLeft() {
         val friday = monday.plusDays(4) // 3 days left
         assertTrue(GoalStats.atRisk(3, 0, friday))
@@ -73,3 +84,4 @@ class GoalStatsTest {
         assertEquals(LocalDateTime.of(2026, 11, 6, 17, 0), GoalStats.nextNudge(exactly, 5, friday1700))
     }
 }
+

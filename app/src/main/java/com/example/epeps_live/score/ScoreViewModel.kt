@@ -1,4 +1,4 @@
-package com.example.epeps_live.score
+﻿package com.example.epeps_live.score
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -17,9 +17,12 @@ class ScoreViewModel(app: Application) : AndroidViewModel(app) {
     /** The one place to register a new function: add its source to this list. */
     private val sources: List<ScoreSource> = listOf(
         HabitsScoreSource(HabitRepository(database.habitDao())),
+        com.example.epeps_live.workouts.score.SportScoreSource(com.example.epeps_live.workouts.data.WorkoutRepository(database.workoutDao())),
+        com.example.epeps_live.goals.score.GoalsScoreSource(com.example.epeps_live.goals.data.GoalRepository(database.goalDao())),
     )
 
     val tables: StateFlow<List<ScoreTable>?> =
         combine(sources.map { it.tables }) { perSource -> perSource.toList().flatten() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
+

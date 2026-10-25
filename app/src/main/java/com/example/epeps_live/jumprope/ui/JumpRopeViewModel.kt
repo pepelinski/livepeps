@@ -1,4 +1,4 @@
-package com.example.epeps_live.jumprope.ui
+﻿package com.example.epeps_live.jumprope.ui
 
 import android.app.Application
 import android.content.Context
@@ -83,9 +83,13 @@ class JumpRopeViewModel(app: Application) : AndroidViewModel(app) {
         val settings = mutableSettings.value
         viewModelScope.launch {
             val alerts = timerRepository.getSettings()
-            TimerSession.prepared = PreparedTimer("Jump rope", JumpRopeGambler.plan(settings, rounds), alerts.sound, alerts.vibration)
+            TimerSession.prepared = PreparedTimer(
+                "Jump rope", JumpRopeGambler.plan(settings, rounds), alerts.sound, alerts.vibration,
+                com.example.epeps_live.workouts.data.WorkoutKind.JUMP_ROPE,
+            )
             ContextCompat.startForegroundService(getApplication(), TimerService.intent(getApplication(), TimerService.ACTION_START))
             onStarted()
         }
     }
 }
+
