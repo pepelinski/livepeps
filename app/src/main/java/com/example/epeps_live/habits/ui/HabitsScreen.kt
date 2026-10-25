@@ -99,7 +99,8 @@ fun HabitsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 for ((mode, title) in listOf(HabitMode.DO to "Do", HabitMode.AVOID to "Avoid")) {
-                    val section = list.filter { it.habit.mode == mode && !it.habit.archived }
+                    // Shortest current streak first: the habits being struggled with are on top (ties stay in creation order).
+                    val section = list.filter { it.habit.mode == mode && !it.habit.archived }.sortedBy { it.stats.currentStreak }
                     if (section.isEmpty()) continue
                     item(key = "header_$title") { SectionHeader(title) }
                     items(section, key = { it.habit.id }) { item ->
