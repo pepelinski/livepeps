@@ -397,6 +397,16 @@ reached, red when an at-most limit is passed); reaching the target gives the usu
 **+1** button instead of Yes / No. In the history calendar a day is changed by typing its amount; in the review a tap stands for the
 amount that equals a yes or no (`QuantityRules.amountFor`).
 
+### Automatic reminder fading (implemented 2026-10-25)
+Per habit, a switch **Fade automatically** in the Reminder card (`Habit.reminderFade`; database v20). The longer the current streak, the
+rarer the reminders (`habits/reminders/ReminderFade`): from 14 days in a row at least every 3rd day, from 30 days once a week, from 60
+days every 2 weeks, from 90 days once a month. The steps are fixed. The manual frequency slider stays the base: fading only ever raises
+the interval (`Habit.effectiveIntervalDays()` = the larger of the slider and the fade), so a manual "once a week" is never made more
+frequent. `Habit.fadeIntervalDays` holds what fading asks for right now and is kept up to date by `HabitRepository.refreshFade`, which
+recomputes it from the streak when a reminder fires, after any answer (in the app, from the notification, the calendar, the review), when
+the switch is changed and at app start; each time the alarm is rescheduled. A "no" ends the streak, so the reminders return to normal at
+once. The card shows "Right now: every 3rd day" (or when fading starts).
+
 ### Score architecture (implemented, built to take other functions later)
 - The score screen is app-level (`com.example.epeps_live.score`), not part of habits. It is a set of small
   **tables** (`ScoreTable`: id, category, title, columns, rows of strings). Rows are not ranked or compared, so
@@ -438,6 +448,7 @@ amount that equals a yes or no (`QuantityRules.amountFor`).
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 
