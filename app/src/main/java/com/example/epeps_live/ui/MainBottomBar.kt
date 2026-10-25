@@ -33,5 +33,11 @@ fun MainBottomBar(selected: String, onSelect: (String) -> Unit) {
             icon = { Icon(painterResource(R.drawable.ic_fitness), contentDescription = null) },
             label = { Text("Sport") },
         )
+        NavigationBarItem(
+            selected = selected == "tasks",
+            onClick = { onSelect("tasks") },
+            icon = { Icon(painterResource(R.drawable.ic_repeat), contentDescription = null) },
+            label = { Text("Tasks") },
+        )
     }
 }

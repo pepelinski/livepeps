@@ -19,6 +19,8 @@ import com.example.epeps_live.habits.data.ReviewSettings
 import com.example.epeps_live.routines.data.Routine
 import com.example.epeps_live.routines.data.RoutineDao
 import com.example.epeps_live.routines.data.RoutineStep
+import com.example.epeps_live.tasks.data.Task
+import com.example.epeps_live.tasks.data.TaskDao
 import com.example.epeps_live.timer.data.RoundOverride
 import com.example.epeps_live.timer.data.TimerDao
 import com.example.epeps_live.timer.data.TimerPreset
@@ -35,8 +37,9 @@ import java.time.LocalDate
         TimerPreset::class, RoundOverride::class, TimerSettings::class,
         Exercise::class, SportSettings::class,
         Routine::class, RoutineStep::class,
+        Task::class,
     ],
-    version = 10,
+    version = 11,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
         AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
@@ -48,6 +51,7 @@ import java.time.LocalDate
         AutoMigration(from = 7, to = 8), // new tables routines, routine_steps
         AutoMigration(from = 8, to = 9), // sport_settings.starterVersion
         AutoMigration(from = 9, to = 10), // routines.category
+        AutoMigration(from = 10, to = 11), // new table tasks
     ],
     exportSchema = true,
 )
@@ -57,6 +61,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun timerDao(): TimerDao
     abstract fun exerciseDao(): ExerciseDao
     abstract fun routineDao(): RoutineDao
+    abstract fun taskDao(): TaskDao
 
     companion object {
         @Volatile

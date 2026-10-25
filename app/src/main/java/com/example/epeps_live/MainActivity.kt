@@ -37,6 +37,9 @@ import com.example.epeps_live.routines.ui.RoutinesScreen
 import com.example.epeps_live.routines.ui.RoutinesViewModel
 import com.example.epeps_live.score.ScoreScreen
 import com.example.epeps_live.sport.ui.SportScreen
+import com.example.epeps_live.tasks.ui.TaskEditorScreen
+import com.example.epeps_live.tasks.ui.TasksScreen
+import com.example.epeps_live.tasks.ui.TasksViewModel
 import com.example.epeps_live.score.ScoreViewModel
 import com.example.epeps_live.timer.ui.TimerRunScreen
 import com.example.epeps_live.timer.ui.TimerScreen
@@ -148,6 +151,21 @@ class MainActivity : ComponentActivity() {
 
                     composable("timer") {
                         TimerScreen(timerViewModel, onSelectTab = goToTab, onOpenRun = openRun)
+                    }
+                    composable("tasks") {
+                        val tasksViewModel: TasksViewModel = viewModel()
+                        TasksScreen(tasksViewModel, onSelectTab = goToTab, onOpenTask = { nav.navigate("tasks/edit/$it") })
+                    }
+                    composable(
+                        "tasks/edit/{id}",
+                        arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                    ) { entry ->
+                        val tasksViewModel: TasksViewModel = viewModel()
+                        TaskEditorScreen(
+                            taskId = entry.arguments?.getLong("id") ?: -1L,
+                            viewModel = tasksViewModel,
+                            onBack = { nav.popBackStack() },
+                        )
                     }
                     composable("sport") {
                         SportScreen(onSelectTab = goToTab, onOpen = { nav.navigate(it) })
