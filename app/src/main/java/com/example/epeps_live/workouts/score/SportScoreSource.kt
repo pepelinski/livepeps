@@ -16,6 +16,9 @@ class SportScoreSource(repository: WorkoutRepository) : ScoreSource {
             if (counts.isNotEmpty()) add(ScoreTable("sport-sessions", "Sport", "Sessions", listOf("Week", "Month", "Total"), counts))
             val time = WorkoutStats.timeRows(log, today)
             if (time.isNotEmpty()) add(ScoreTable("sport-time", "Sport", "Time", listOf("Week", "Month", "Total"), time))
+            val entries = WorkoutStats.logRows(log)
+            if (entries.isNotEmpty()) add(ScoreTable("sport-log", "Sport", "Log", listOf("Date", "Time"), entries))
         }
     }
 }
+

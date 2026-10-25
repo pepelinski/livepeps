@@ -54,9 +54,34 @@ class WorkoutStatsTest {
     }
 
     @Test
+    fun logRows_listNewestFirst_andEndWithATotalOfEverything() {
+        val entries = listOf(
+            WorkoutLog(id = 1, date = LocalDate.of(2026, 10, 26), kind = WorkoutKind.TIMER, name = "Interval timer", seconds = 600),
+            WorkoutLog(id = 2, date = LocalDate.of(2026, 10, 28), kind = WorkoutKind.ROUTINE, name = "HIIT quick"),
+            WorkoutLog(id = 3, date = LocalDate.of(2026, 10, 28), kind = WorkoutKind.JUMP_ROPE, name = "Jump rope", seconds = 1200),
+        )
+        val rows = WorkoutStats.logRows(entries)
+        assertEquals(listOf("Jump rope", "Routine: HIIT quick", "Interval timer", "Total (3 sessions)"), rows.map { it.title })
+        assertEquals(listOf("Wed 28 Oct", "20 min"), rows[0].values)
+        assertEquals(listOf("Wed 28 Oct", "-"), rows[1].values)
+        assertEquals(listOf("", "30 min"), rows.last().values)
+    }
+
+    @Test
+    fun logRows_showOnlyTheNewest_butTheTotalCountsAll() {
+        val entries = (1..25).map { WorkoutLog(id = it.toLong(), date = LocalDate.of(2026, 10, 1).plusDays(it.toLong()), kind = WorkoutKind.GAMBLER, name = "x$it") }
+        val rows = WorkoutStats.logRows(entries)
+        assertEquals(WorkoutStats.LOG_LIMIT + 1, rows.size)
+        assertEquals("Gambler: x25", rows.first().title)
+        assertEquals("Total (25 sessions)", rows.last().title)
+        assertTrue(WorkoutStats.logRows(emptyList()).isEmpty())
+    }
+
+    @Test
     fun duration_readsNaturally() {
         assertEquals("0 min", WorkoutStats.duration(20))
         assertEquals("59 min", WorkoutStats.duration(59 * 60))
         assertEquals("1 h 05 min", WorkoutStats.duration(65 * 60))
     }
 }
+

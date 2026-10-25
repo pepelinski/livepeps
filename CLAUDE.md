@@ -406,6 +406,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
   **Sessions** table (rows All sport / Interval timer / Jump rope / Routines / Gambler; columns Week / Month / Total) and a
   **Time** table (timer and jump rope only, since routines and gambler have no planned length). `GoalsScoreSource` shows
   **Weekly goals** (This week "2 / 3", In a row, Best). Weeks run Monday to Sunday. Tables with no data are left out.
+  A **Log** table lists the newest 20 sessions (what, date, planned time) and ends with a Total row (sessions and time) over all of them.
 - `data/Today.kt` is the shared current-date flow; the activity refreshes it on resume.
 - The habits top bar is: Review (text, left), Score (text) and a settings gear (vector `ic_settings`, no icon library).
 
@@ -428,6 +429,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 

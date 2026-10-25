@@ -44,9 +44,34 @@ object WorkoutStats {
         )
     }
 
+    const val LOG_LIMIT = 20
+
+    private val dateFormat = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH)
+
+    /**
+     * The newest [LOG_LIMIT] sessions, one row each (what it was, the date and the planned time where known), then a
+     * Total row that covers every session ever logged, not just the ones shown.
+     */
+    fun logRows(log: List<WorkoutLog>): List<ScoreRow> {
+        if (log.isEmpty()) return emptyList()
+        val shown = log.sortedWith(compareByDescending<WorkoutLog> { it.date }.thenByDescending { it.id }).take(LOG_LIMIT)
+        val rows = shown.map { entry ->
+            val title = when (entry.kind) {
+                WorkoutKind.ROUTINE -> "Routine: " + entry.name.ifBlank { "unnamed" }
+                WorkoutKind.GAMBLER -> "Gambler: " + entry.name.ifBlank { "unnamed" }
+                else -> entry.name.ifBlank { entry.kind.label }
+            }
+            ScoreRow(title, listOf(entry.date.format(dateFormat), if (entry.seconds > 0) duration(entry.seconds) else "-"))
+        }
+        val totalSeconds = log.sumOf { it.seconds }
+        val label = if (log.size == 1) "Total (1 session)" else "Total (${log.size} sessions)"
+        return rows + ScoreRow(label, listOf("", if (totalSeconds > 0) duration(totalSeconds) else "-"))
+    }
+
     /** "45 min", "1 h 05 min". */
     fun duration(seconds: Int): String {
         val minutes = seconds / 60
         return if (minutes < 60) "$minutes min" else "${minutes / 60} h %02d min".format(minutes % 60)
     }
 }
+
