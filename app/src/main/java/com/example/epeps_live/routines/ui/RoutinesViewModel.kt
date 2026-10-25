@@ -49,11 +49,16 @@ class RoutinesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun routine(id: Long): Flow<Routine?> = routines.observeRoutine(id)
 
-    /** Records a routine that was stepped through to Finish. */
-    fun logFinished(name: String) {
+    /** Records a routine that was stepped through to Finish: one log line per exercise, with its reps or seconds. */
+    fun logFinished(routineName: String, steps: List<com.example.epeps_live.routines.data.StepRow>) {
         viewModelScope.launch {
-            com.example.epeps_live.workouts.data.WorkoutRepository(database.workoutDao())
-                .log(com.example.epeps_live.workouts.data.WorkoutKind.ROUTINE, name, 0)
+            com.example.epeps_live.workouts.data.WorkoutRepository(database.workoutDao()).logRoutine(
+                routineName,
+                steps.map {
+                    val timed = it.kind == com.example.epeps_live.exercises.data.ExerciseKind.TIMED
+                    com.example.epeps_live.workouts.data.LoggedExercise(it.name, reps = if (timed) 0 else it.amount, seconds = if (timed) it.amount else 0)
+                },
+            )
         }
     }
 
@@ -91,4 +96,6 @@ class RoutinesViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { routines.setAmount(routineId, position, amount) }
     }
 }
+
+
 

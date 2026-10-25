@@ -206,7 +206,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     composable("sport") {
-                        SportScreen(onSelectTab = goToTab, onOpen = { nav.navigate(it) })
+                        SportScreen(viewModel(), onSelectTab = goToTab, onOpen = { nav.navigate(it) })
                     }
                     composable("routines") {
                         val routinesViewModel: RoutinesViewModel = viewModel()
@@ -287,4 +287,5 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_DESTINATION = "destination"
     }
 }
+
 

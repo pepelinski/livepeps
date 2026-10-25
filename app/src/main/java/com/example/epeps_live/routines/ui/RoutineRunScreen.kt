@@ -105,7 +105,7 @@ fun RoutineRunScreen(routineId: Long, viewModel: RoutinesViewModel, onBack: () -
             OutlinedButton(onClick = { index-- }, enabled = index > 0, modifier = Modifier.weight(1f)) { Text("Back") }
             Button(
                 onClick = {
-                    if (index == steps.lastIndex) viewModel.logFinished(routine?.name.orEmpty())
+                    if (index == steps.lastIndex) viewModel.logFinished(routine?.name.orEmpty(), steps)
                     index++
                 },
                 modifier = Modifier.weight(2f),
@@ -116,4 +116,5 @@ fun RoutineRunScreen(routineId: Long, viewModel: RoutinesViewModel, onBack: () -
         TextButton(onClick = onBack) { Text("Leave routine") }
     }
 }
+
 

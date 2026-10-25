@@ -2,6 +2,7 @@
 
 import com.example.epeps_live.workouts.data.WorkoutKind
 import com.example.epeps_live.workouts.data.WorkoutLog
+import com.example.epeps_live.workouts.domain.ExerciseTotal
 import com.example.epeps_live.workouts.domain.WorkoutStats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -12,7 +13,10 @@ class WorkoutStatsTest {
     // Wednesday 2026-10-28; its week starts Monday 26 Oct.
     private val today = LocalDate.of(2026, 10, 28)
 
-    private fun log(date: LocalDate, kind: WorkoutKind, seconds: Int = 0) = WorkoutLog(date = date, kind = kind, seconds = seconds)
+    private var nextId = 1L
+
+    /** Like the database, every line gets its own id. */
+    private fun log(date: LocalDate, kind: WorkoutKind, seconds: Int = 0) = WorkoutLog(id = nextId++, date = date, kind = kind, seconds = seconds)
 
     @Test
     fun countRows_splitWeekMonthAndTotal_andAddAnAllRow() {
@@ -54,34 +58,45 @@ class WorkoutStatsTest {
     }
 
     @Test
-    fun logRows_listNewestFirst_andEndWithATotalOfEverything() {
+    fun aRoutineRunCountsAsOneSession_whateverItsNumberOfExercises() {
+        val run = (1..5).map { WorkoutLog(id = it.toLong(), date = today, kind = WorkoutKind.ROUTINE, name = "e$it", routine = "HIIT", reps = 10, session = 777) }
+        val other = WorkoutLog(id = 6, date = today, kind = WorkoutKind.GAMBLER, name = "Squats", reps = 20)
+        assertEquals(2, WorkoutStats.sessionCount(run + other))
+        assertEquals(listOf("1", "1", "1"), WorkoutStats.countRows(run, today).single().values)
+        assertEquals(GrandTotalCheck(2, 70, 0), WorkoutStats.grandTotal(run + other).let { GrandTotalCheck(it.sessions, it.reps, it.seconds) })
+    }
+
+    private data class GrandTotalCheck(val sessions: Int, val reps: Int, val seconds: Int)
+
+    @Test
+    fun totalsPerExercise_addUpRepsAndTime_ignoringCase_mostDoneFirst() {
         val entries = listOf(
-            WorkoutLog(id = 1, date = LocalDate.of(2026, 10, 26), kind = WorkoutKind.TIMER, name = "Interval timer", seconds = 600),
-            WorkoutLog(id = 2, date = LocalDate.of(2026, 10, 28), kind = WorkoutKind.ROUTINE, name = "HIIT quick"),
-            WorkoutLog(id = 3, date = LocalDate.of(2026, 10, 28), kind = WorkoutKind.JUMP_ROPE, name = "Jump rope", seconds = 1200),
+            WorkoutLog(id = 1, date = today, kind = WorkoutKind.GAMBLER, name = "Push-ups", reps = 15),
+            WorkoutLog(id = 2, date = today, kind = WorkoutKind.ROUTINE, name = "push-ups", routine = "Strength", reps = 10, session = 5),
+            WorkoutLog(id = 3, date = today, kind = WorkoutKind.ROUTINE, name = "Plank", routine = "Strength", seconds = 45, session = 5),
+            WorkoutLog(id = 4, date = today, kind = WorkoutKind.JUMP_ROPE, name = "Jump rope", seconds = 600),
         )
-        val rows = WorkoutStats.logRows(entries)
-        assertEquals(listOf("Jump rope", "Routine: HIIT quick", "Interval timer", "Total (3 sessions)"), rows.map { it.title })
-        assertEquals(listOf("Wed 28 Oct", "20 min"), rows[0].values)
-        assertEquals(listOf("Wed 28 Oct", "-"), rows[1].values)
-        assertEquals(listOf("", "30 min"), rows.last().values)
+        val totals = WorkoutStats.totalsPerExercise(entries)
+        assertEquals(listOf("push-ups", "Jump rope", "Plank"), totals.map { it.name })
+        assertEquals(ExerciseTotal("push-ups", 2, 25, 0), totals[0])
+        assertEquals(ExerciseTotal("Plank", 1, 0, 45), totals[2])
     }
 
     @Test
-    fun logRows_showOnlyTheNewest_butTheTotalCountsAll() {
-        val entries = (1..25).map { WorkoutLog(id = it.toLong(), date = LocalDate.of(2026, 10, 1).plusDays(it.toLong()), kind = WorkoutKind.GAMBLER, name = "x$it") }
-        val rows = WorkoutStats.logRows(entries)
-        assertEquals(WorkoutStats.LOG_LIMIT + 1, rows.size)
-        assertEquals("Gambler: x25", rows.first().title)
-        assertEquals("Total (25 sessions)", rows.last().title)
-        assertTrue(WorkoutStats.logRows(emptyList()).isEmpty())
+    fun newestFirst_ordersByDateThenByRecency() {
+        val a = WorkoutLog(id = 1, date = LocalDate.of(2026, 10, 27), kind = WorkoutKind.TIMER)
+        val b = WorkoutLog(id = 2, date = LocalDate.of(2026, 10, 28), kind = WorkoutKind.TIMER)
+        val c = WorkoutLog(id = 3, date = LocalDate.of(2026, 10, 28), kind = WorkoutKind.TIMER)
+        assertEquals(listOf(3L, 2L, 1L), WorkoutStats.newestFirst(listOf(a, b, c)).map { it.id })
     }
 
     @Test
     fun duration_readsNaturally() {
-        assertEquals("0 min", WorkoutStats.duration(20))
+        assertEquals("20 s", WorkoutStats.duration(20))
         assertEquals("59 min", WorkoutStats.duration(59 * 60))
         assertEquals("1 h 05 min", WorkoutStats.duration(65 * 60))
     }
 }
+
+
 

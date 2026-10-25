@@ -375,7 +375,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 17 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 18 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
     spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`, 11 to 12 added `tasks.dueMinutes` and `tasks.showInWidget`, 12 to 13 added `habits.colorIndex` and `category_colors`).
@@ -400,13 +400,16 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - Habits provides one table per type, **Do** then **Avoid** (a type with no habits is omitted), columns
   Total / Current / Longest, habits in creation order, achieved habits last in their table marked "(achieved)".
   There is no separate longest-streaks list and no ranking.
-- **Sport and goals on the Score screen** (2026-10-25): `workouts/` keeps a log (`workout_log`, database v17: date, kind, name,
-  seconds) of finished sessions: an interval timer or jump rope workout that ran to its end (logged by `TimerService`, not
-  when stopped), a routine stepped through to Finish, and a gambler result marked **Did it**. `SportScoreSource` shows a
-  **Sessions** table (rows All sport / Interval timer / Jump rope / Routines / Gambler; columns Week / Month / Total) and a
-  **Time** table (timer and jump rope only, since routines and gambler have no planned length). `GoalsScoreSource` shows
-  **Weekly goals** (This week "2 / 3", In a row, Best). Weeks run Monday to Sunday. Tables with no data are left out.
-  A **Log** table lists the newest 20 sessions (what, date, planned time) and ends with a Total row (sessions and time) over all of them.
+- **Sport log** (2026-10-25, database v18): `workout_log` has one line per thing done: date, kind, `name` (the exercise, or
+  "Jump rope" / "Interval timer"), `reps`, `seconds`, `routine` (the routine's name) and `session` (lines of one routine run
+  share it). Logged when an interval timer or jump rope workout runs to its end (not when stopped; `TimerService`), when a
+  routine is stepped through to Finish (one line per exercise, `WorkoutRepository.logRoutine`) and when a gambler result is
+  marked **Did it**. It is shown at the bottom of the **Sport tab**, under the menu tiles: **Recent** (newest first: exercise,
+  date, routine, reps or time; 30 lines, "Show all") and **Per exercise** (times done, total reps and time, most done first),
+  both ending in a **Total** card (sessions, reps, time). Old lines logged before v18 have the routine's name as the exercise.
+- **Score screen** keeps only the summaries: `SportScoreSource` has **Sessions** (All sport / Interval timer / Jump rope /
+  Routines / Gambler; Week / Month / Total; a routine run counts once) and **Time** (timer and jump rope only);
+  `GoalsScoreSource` has **Weekly goals** (This week "2 / 3", In a row, Best). Weeks run Monday to Sunday; empty tables are left out.
 - `data/Today.kt` is the shared current-date flow; the activity refreshes it on resume.
 - The habits top bar is: Review (text, left), Score (text) and a settings gear (vector `ic_settings`, no icon library).
 
@@ -429,6 +432,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 

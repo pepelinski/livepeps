@@ -57,9 +57,15 @@ class GamblerViewModel(app: Application) : AndroidViewModel(app) {
         val result = mutablePick.value ?: return
         if (mutableLogged.value == mutableSpins.value) return
         mutableLogged.value = mutableSpins.value
+        val timed = result.exercise.kind == com.example.epeps_live.exercises.data.ExerciseKind.TIMED
         viewModelScope.launch {
             com.example.epeps_live.workouts.data.WorkoutRepository(database.workoutDao())
-                .log(com.example.epeps_live.workouts.data.WorkoutKind.GAMBLER, result.exercise.name, if (result.exercise.kind == com.example.epeps_live.exercises.data.ExerciseKind.TIMED) result.amount else 0)
+                .log(
+                    com.example.epeps_live.workouts.data.WorkoutKind.GAMBLER,
+                    result.exercise.name,
+                    seconds = if (timed) result.amount else 0,
+                    reps = if (timed) 0 else result.amount,
+                )
         }
     }
 
@@ -74,4 +80,5 @@ class GamblerViewModel(app: Application) : AndroidViewModel(app) {
         mutableSpins.value += 1
     }
 }
+
 

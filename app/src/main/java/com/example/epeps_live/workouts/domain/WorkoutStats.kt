@@ -6,23 +6,38 @@ import com.example.epeps_live.workouts.data.WorkoutKind
 import com.example.epeps_live.workouts.data.WorkoutLog
 import java.time.LocalDate
 
-/** Counts and times of finished sessions for the Score screen. Pure, so it can be tested. */
+/** What was done with one exercise over time. */
+data class ExerciseTotal(val name: String, val times: Int, val reps: Int, val seconds: Int)
+
+/** Everything together: sessions, and all reps and all time. */
+data class GrandTotal(val sessions: Int, val reps: Int, val seconds: Int)
+
+/** Counts, totals and the log for the Score and Sport screens. Pure, so it can be tested. */
 object WorkoutStats {
     private val timedKinds = setOf(WorkoutKind.TIMER, WorkoutKind.JUMP_ROPE)
 
     private fun thisWeek(date: LocalDate, today: LocalDate) = GoalStats.weekStart(date) == GoalStats.weekStart(today)
     private fun thisMonth(date: LocalDate, today: LocalDate) = date.year == today.year && date.month == today.month
 
+    /** The lines of one routine run share a session; every other line is a session of its own. */
+    private fun sessionKey(entry: WorkoutLog): Pair<WorkoutKind, Long> =
+        entry.kind to (if (entry.session != 0L) entry.session else -entry.id)
+
+    fun sessionCount(log: List<WorkoutLog>): Int = log.map(::sessionKey).distinct().size
+
     /** One row per kind that has been done at least once, plus a total row when there is more than one kind: this week / this month / total. */
     fun countRows(log: List<WorkoutLog>, today: LocalDate): List<ScoreRow> {
-        fun row(title: String, entries: List<WorkoutLog>) = ScoreRow(
-            title,
-            listOf(
-                entries.count { thisWeek(it.date, today) }.toString(),
-                entries.count { thisMonth(it.date, today) }.toString(),
-                entries.size.toString(),
-            ),
-        )
+        fun row(title: String, entries: List<WorkoutLog>): ScoreRow {
+            fun sessions(list: List<WorkoutLog>) = sessionCount(list).toString()
+            return ScoreRow(
+                title,
+                listOf(
+                    sessions(entries.filter { thisWeek(it.date, today) }),
+                    sessions(entries.filter { thisMonth(it.date, today) }),
+                    sessions(entries),
+                ),
+            )
+        }
         val perKind = WorkoutKind.entries.mapNotNull { kind -> log.filter { it.kind == kind }.takeIf { it.isNotEmpty() }?.let { row(kind.label, it) } }
         return if (perKind.size > 1) listOf(row("All sport", log)) + perKind else perKind
     }
@@ -44,34 +59,30 @@ object WorkoutStats {
         )
     }
 
-    const val LOG_LIMIT = 20
+    /** Newest first; lines of the same day keep the order they were logged in, most recent first. */
+    fun newestFirst(log: List<WorkoutLog>): List<WorkoutLog> =
+        log.sortedWith(compareByDescending<WorkoutLog> { it.date }.thenByDescending { it.id })
 
-    private val dateFormat = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH)
-
-    /**
-     * The newest [LOG_LIMIT] sessions, one row each (what it was, the date and the planned time where known), then a
-     * Total row that covers every session ever logged, not just the ones shown.
-     */
-    fun logRows(log: List<WorkoutLog>): List<ScoreRow> {
-        if (log.isEmpty()) return emptyList()
-        val shown = log.sortedWith(compareByDescending<WorkoutLog> { it.date }.thenByDescending { it.id }).take(LOG_LIMIT)
-        val rows = shown.map { entry ->
-            val title = when (entry.kind) {
-                WorkoutKind.ROUTINE -> "Routine: " + entry.name.ifBlank { "unnamed" }
-                WorkoutKind.GAMBLER -> "Gambler: " + entry.name.ifBlank { "unnamed" }
-                else -> entry.name.ifBlank { entry.kind.label }
+    /** Per exercise (names compared ignoring case): how often, total reps and total time. Most done first. */
+    fun totalsPerExercise(log: List<WorkoutLog>): List<ExerciseTotal> =
+        log.groupBy { it.name.trim().lowercase() }
+            .map { (_, entries) ->
+                ExerciseTotal(
+                    name = entries.maxBy { it.id }.name.trim().ifBlank { entries.first().kind.label },
+                    times = entries.size,
+                    reps = entries.sumOf { it.reps },
+                    seconds = entries.sumOf { it.seconds },
+                )
             }
-            ScoreRow(title, listOf(entry.date.format(dateFormat), if (entry.seconds > 0) duration(entry.seconds) else "-"))
-        }
-        val totalSeconds = log.sumOf { it.seconds }
-        val label = if (log.size == 1) "Total (1 session)" else "Total (${log.size} sessions)"
-        return rows + ScoreRow(label, listOf("", if (totalSeconds > 0) duration(totalSeconds) else "-"))
-    }
+            .sortedWith(compareByDescending<ExerciseTotal> { it.times }.thenBy { it.name.lowercase() })
 
-    /** "45 min", "1 h 05 min". */
+    fun grandTotal(log: List<WorkoutLog>): GrandTotal =
+        GrandTotal(sessionCount(log), log.sumOf { it.reps }, log.sumOf { it.seconds })
+
+    /** "20 s", "45 min", "1 h 05 min". */
     fun duration(seconds: Int): String {
+        if (seconds < 60) return "$seconds s"
         val minutes = seconds / 60
         return if (minutes < 60) "$minutes min" else "${minutes / 60} h %02d min".format(minutes % 60)
     }
 }
-
