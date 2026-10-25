@@ -31,22 +31,34 @@ function in its own package so new ones can be added without touching existing o
   switch to a home screen with one tile per function.
 - Each function lives in its own package and must not depend on another function's UI.
 
-## Next session: exercise library, routines, workout gambler
-Habit tracker and interval timer are done and installed. The next work is the sport side, and the **exercise
-library is the shared resource** that routines and the gambler both draw from, so build it first (one table,
-one repository, used by both; each of them stays in its own package and only reads the library through it).
-Open questions to settle with the owner before building:
-1. What does an exercise contain besides its name (reps versus timed, muscle group, equipment, notes)?
-2. Should the gambler pick from everything or from a filter (e.g. upper body only, no equipment)?
-3. Routines can run into the interval timer; decide whether a routine step maps to a timer round.
-Each new function gets its own bottom-bar tab and, if it has numbers worth comparing, a table on the Score screen.
+## Sport side: exercise library, routines, workout gambler (in progress, started 2026-10-25)
+Decisions made with the owner:
+- **Exercise** = name, **category** (free text the owner can invent: Functional, Stretch, Balance, ...), **kind**
+  (reps or timed), a **min-max range** (reps, or seconds; the gambler draws its random amount from it) and
+  **equipment** (free text, "None" = no equipment). No muscle group.
+- **Gambler**: spins from the whole library; category and equipment filters exist but are collapsed by default.
+- **Routines**: an ordered list that is stepped through on its own screen (current exercise, reps or a countdown for
+  timed ones, then next). Stretch routines work the same way. They do **not** run through the interval timer.
+- **Starter list**: 31 editable common exercises are added once on first use (never again, even if all are deleted).
+- Each function gets its own bottom-bar tab: Habits, Timer, Routines, Gambler, Exercises (five is the maximum).
+Build steps (each committed): 1 library (done), 2 routines, 3 gambler.
+
+### Exercise library (implemented, package `exercises`)
+- The **shared resource**: `exercises/data` (`Exercise`, `ExerciseDao`, `ExerciseRepository`, `StarterExercises`).
+  Routines and the gambler read exercises only through `ExerciseRepository`, never through the DAO.
+- Data (database v7): `exercises` and the single-row `sport_settings` (`starterLoaded`).
+- Screen: categories as collapsed sections with a count ("Core (7)", Show / Hide); tap an exercise to edit it, + adds
+  one. The dialog takes name, category (existing ones offered as chips), reps / timed, min and max, and equipment (chips).
+  A blank category becomes "General". Deleting asks for confirmation.
+- `exercises/domain/ExerciseFormat` writes amounts everywhere ("12 reps", "0:45", "8-15 reps").
+- Shared helpers outside any function: `util/formatTime`, `ui/NumberDialog`, `ui/MainBottomBar`.
 
 ## Planned functions (order of work)
 1. Habit tracker with smart reminders (below) - **done**.
 2. Interval timer - **done** (see "Function 2" below).
-3. Sport, still to do: shared **exercise library** (name, reps or timed, tags), then
-   - simple routines (ordered exercises, incl. stretch routines, can run into the timer),
-   - workout gambler (random exercise + reps from the library, optional filters, spin again).
+3. Sport (in progress, see "Sport side"): **exercise library** (done), then
+   - simple routines (ordered exercises, incl. stretch routines, stepped through on their own screen),
+   - workout gambler (random exercise + amount from the library, optional filters, spin again).
 4. **To do: non-daily goals and recurring tasks ("routine tool")**: e.g. run 3 times a week, or a chore that needs
    doing every week or month. See below.
 5. **To do: training window timer** (a long countdown with a home-screen widget), e.g. "next training within 72 h".
@@ -215,9 +227,10 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 6 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 7 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
-    `timer_presets` into `timer_settings` and added `isDraft`; the column removal uses the `TimerAlertsMigration` spec).
+    `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
+    spec), 6 to 7 added `exercises` and `sport_settings`).
     Exported schemas are in `app/schemas` and must be committed with every schema change. New non-null columns
     need `@ColumnInfo(defaultValue = ...)` for auto-migration.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`

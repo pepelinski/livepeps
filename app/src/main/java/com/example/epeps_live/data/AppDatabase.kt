@@ -9,6 +9,9 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import com.example.epeps_live.exercises.data.Exercise
+import com.example.epeps_live.exercises.data.ExerciseDao
+import com.example.epeps_live.exercises.data.SportSettings
 import com.example.epeps_live.habits.data.Habit
 import com.example.epeps_live.habits.data.HabitDao
 import com.example.epeps_live.habits.data.HabitEntry
@@ -27,8 +30,9 @@ import java.time.LocalDate
     entities = [
         Habit::class, HabitEntry::class, ReviewSettings::class,
         TimerPreset::class, RoundOverride::class, TimerSettings::class,
+        Exercise::class, SportSettings::class,
     ],
-    version = 6,
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
         AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
@@ -36,6 +40,7 @@ import java.time.LocalDate
         AutoMigration(from = 4, to = 5), // new tables timer_presets, timer_round_overrides
         // timer_presets: sound and vibration move to the new table timer_settings, isDraft is added
         AutoMigration(from = 5, to = 6, spec = TimerAlertsMigration::class),
+        AutoMigration(from = 6, to = 7), // new tables exercises, sport_settings
     ],
     exportSchema = true,
 )
@@ -43,6 +48,7 @@ import java.time.LocalDate
 abstract class AppDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun timerDao(): TimerDao
+    abstract fun exerciseDao(): ExerciseDao
 
     companion object {
         @Volatile

@@ -17,6 +17,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.epeps_live.exercises.ui.ExercisesScreen
+import com.example.epeps_live.exercises.ui.ExercisesViewModel
 import com.example.epeps_live.habits.ui.HabitDetailScreen
 import com.example.epeps_live.habits.ui.HabitsScreen
 import com.example.epeps_live.habits.ui.HabitsViewModel
@@ -125,6 +127,10 @@ class MainActivity : ComponentActivity() {
 
                     composable("timer") {
                         TimerScreen(timerViewModel, onSelectTab = goToTab, onOpenRun = openRun)
+                    }
+                    composable("exercises") {
+                        val exercisesViewModel: ExercisesViewModel = viewModel()
+                        ExercisesScreen(exercisesViewModel, onSelectTab = goToTab)
                     }
                     composable("timer/run") {
                         TimerRunScreen(timerViewModel, onBack = { nav.popBackStack() })
