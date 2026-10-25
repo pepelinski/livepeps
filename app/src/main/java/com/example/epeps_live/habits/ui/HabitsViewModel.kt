@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.epeps_live.data.AppDatabase
 import com.example.epeps_live.data.Today
+import com.example.epeps_live.feedback.Feedback
+import com.example.epeps_live.feedback.MessageCenter
 import com.example.epeps_live.habits.data.Habit
 import com.example.epeps_live.habits.data.HabitMode
 import com.example.epeps_live.habits.data.HabitRepository
@@ -86,6 +88,16 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
         val outcome = if (yes) Outcome.SUCCESS else Outcome.FAILURE
         val next = if (item.todayOutcome == outcome) null else outcome
         setOutcome(item.habit.id, today.value, next)
+        // Tapping the same answer again only clears it; a new answer gets a little message.
+        if (next != null) {
+            val streak = when {
+                !yes -> item.stats.currentStreak // the streak this "no" just ended
+                item.todayOutcome == Outcome.SUCCESS -> item.stats.currentStreak
+                item.todayOutcome == null -> item.stats.currentStreak + 1 // today now counts
+                else -> null // changed from no to yes: the new length is not worth working out here
+            }
+            Feedback.habitAnswered(yes, streak, MessageCenter::show)
+        }
     }
 
     /** Sets or clears the answer for any day (used by the history calendar). */

@@ -40,7 +40,9 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.example.epeps_live.MainActivity
 import com.example.epeps_live.data.AppDatabase
+import com.example.epeps_live.feedback.Feedback
 import com.example.epeps_live.tasks.data.TaskRepository
+import com.example.epeps_live.tasks.domain.TaskSchedule
 import com.example.epeps_live.tasks.domain.Urgency
 import com.example.epeps_live.tasks.reminders.TaskNotifications
 import com.example.epeps_live.tasks.reminders.TaskReminderScheduler
@@ -75,9 +77,11 @@ class CompleteTaskAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val taskId = parameters[TaskIdKey] ?: return
         val app = context.applicationContext
+        val repository = TaskRepository(AppDatabase.get(app).taskDao())
+        val wasOverdue = repository.get(taskId)?.let { TaskSchedule.dueAt(it).isBefore(LocalDateTime.now()) } ?: false
         TaskNotifications.dismiss(app, taskId)
-        TaskRepository(AppDatabase.get(app).taskDao()).markDone(taskId, LocalDateTime.now())
-            ?.let { TaskReminderScheduler(app).schedule(it) }
+        Feedback.taskDone(wasOverdue, Feedback.toastSink(app))
+        repository.markDone(taskId, LocalDateTime.now())?.let { TaskReminderScheduler(app).schedule(it) }
         TasksWidget().updateAll(app)
     }
 }

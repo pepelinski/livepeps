@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.glance.appwidget.updateAll
 import com.example.epeps_live.data.AppDatabase
+import com.example.epeps_live.feedback.Feedback
+import com.example.epeps_live.tasks.domain.TaskSchedule
 import com.example.epeps_live.tasks.widget.TasksWidget
 import com.example.epeps_live.tasks.data.TaskRepository
 import com.example.epeps_live.tasks.domain.TaskReminders
@@ -43,7 +45,9 @@ class TaskReceiver : BroadcastReceiver() {
                         scheduler.schedule(task)
                     }
                     ACTION_DONE -> {
+                        val wasOverdue = repository.get(taskId)?.let { TaskSchedule.dueAt(it).isBefore(LocalDateTime.now()) } ?: false
                         TaskNotifications.dismiss(app, taskId)
+                        Feedback.taskDone(wasOverdue, Feedback.toastSink(app))
                         repository.markDone(taskId, LocalDateTime.now())?.let(scheduler::schedule)
                         TasksWidget().updateAll(app)
                     }

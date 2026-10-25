@@ -6,6 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.epeps_live.feedback.MessageBar
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -103,6 +111,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                Box(Modifier.fillMaxSize()) {
                 NavHost(nav, startDestination = "habits") {
                     composable("habits") {
                         HabitsScreen(
@@ -225,6 +234,10 @@ class MainActivity : ComponentActivity() {
                     composable("timer/run") {
                         TimerRunScreen(timerViewModel, onBack = { nav.popBackStack() })
                     }
+                }
+                    MessageBar(
+                        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                    )
                 }
             }
         }

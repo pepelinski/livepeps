@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,11 @@ import java.time.LocalDateTime
 fun TasksScreen(viewModel: TasksViewModel, onSelectTab: (String) -> Unit, onOpenTask: (Long) -> Unit) {
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
+
+    // Opening the tab with something overdue earns a (once-a-day) nudge.
+    LaunchedEffect(tasks != null) {
+        tasks?.let { viewModel.nudgeAboutOverdue(it, java.time.LocalDateTime.now()) }
+    }
 
     Scaffold(
         topBar = { CenterAlignedTopAppBar(title = { Text("Tasks") }) },

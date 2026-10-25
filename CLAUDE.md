@@ -228,6 +228,14 @@ steps before the due date**; and a **home-screen widget** so the app need not be
   reworked (theme colours, rounded system corners, quieter buttons) and has not been reviewed by the owner yet.
 - **Not built**: repeating nudges while overdue, notes on a task, completion history.
 
+## Messages (implemented 2026-10-25, package `feedback`)
+- Small encouraging / disappointed lines when a habit is answered or a task is done. `Encouragement` is pure and unit
+  tested: shown about 2 times in 3; streak milestones (3, 7, 14, 21, 30, 50, 100, 200, 365 days), a "no" ending a
+  streak of 7+, and finishing an overdue task are always shown. Never the same line twice in a row.
+- In the app: `MessageBar` at the bottom of `MainActivity` fades by itself after 3.5 s (`MessageCenter.show`).
+  From a notification button or the widget (app closed): a short system toast (`Feedback.toastSink`).
+- Once a day, opening the Tasks tab with something overdue gives a nudge about the worst one (`nudgeAboutOverdue`).
+
 ## Function 2: Interval timer (implemented, package `timer`)
 - **Layout of the Timer tab**: the timer form on top, then the global alert switches, **Start**, and below that two
   buttons, **Load preset** and **Save as preset**. Presets are never listed on the screen itself.

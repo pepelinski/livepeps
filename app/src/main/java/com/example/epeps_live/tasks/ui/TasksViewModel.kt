@@ -1,11 +1,16 @@
 package com.example.epeps_live.tasks.ui
 
 import android.app.Application
+import android.content.Context
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.epeps_live.data.AppDatabase
+import com.example.epeps_live.feedback.Feedback
+import com.example.epeps_live.feedback.MessageCenter
 import com.example.epeps_live.tasks.data.Task
+import com.example.epeps_live.tasks.domain.TaskSchedule
+import com.example.epeps_live.tasks.domain.TaskText
 import com.example.epeps_live.tasks.data.TaskRepository
 import com.example.epeps_live.tasks.reminders.TaskNotifications
 import com.example.epeps_live.tasks.reminders.TaskReminderScheduler
@@ -71,10 +76,25 @@ class TasksViewModel(app: Application) : AndroidViewModel(app) {
     fun markDone(id: Long, doneOn: LocalDate? = null) {
         viewModelScope.launch {
             val now = LocalDateTime.now()
+            val wasOverdue = repository.get(id)?.let { TaskSchedule.dueAt(it).isBefore(now) } ?: false
             TaskNotifications.dismiss(getApplication(), id)
             repository.markDone(id, if (doneOn == null) now else LocalDateTime.of(doneOn, now.toLocalTime()))?.let(scheduler::schedule)
             refreshWidget()
+            Feedback.taskDone(wasOverdue, MessageCenter::show)
         }
+    }
+
+    /**
+     * A gentle nag when the Tasks tab is opened and something is overdue: at most once a day, about the task that is
+     * furthest overdue. The day it last happened is remembered across restarts.
+     */
+    fun nudgeAboutOverdue(tasks: List<Task>, now: LocalDateTime) {
+        val prefs = getApplication<Application>().getSharedPreferences("feedback", Context.MODE_PRIVATE)
+        val today = now.toLocalDate().toEpochDay()
+        if (prefs.getLong("last_overdue_nudge", -1L) == today) return
+        val worst = tasks.minByOrNull { TaskSchedule.dueAt(it) }?.takeIf { TaskSchedule.dueAt(it).isBefore(now) } ?: return
+        prefs.edit().putLong("last_overdue_nudge", today).apply()
+        Feedback.overdueNudge(worst.name.ifBlank { "Task" }, TaskText.due(TaskSchedule.dueAt(worst), now), MessageCenter::show)
     }
 
     fun delete(id: Long) {

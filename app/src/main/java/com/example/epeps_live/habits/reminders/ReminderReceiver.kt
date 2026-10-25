@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.example.epeps_live.data.AppDatabase
+import com.example.epeps_live.feedback.Feedback
 import com.example.epeps_live.habits.data.HabitRepository
 import com.example.epeps_live.habits.data.Outcome
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +54,8 @@ class ReminderReceiver : BroadcastReceiver() {
         val outcome = if (intent.action == ACTION_YES) Outcome.SUCCESS else Outcome.FAILURE
         repository.setOutcome(habitId, date, outcome)
         NotificationHelper.dismiss(context, habitId)
+        // The app is not open here, so the message comes as a short system pop-up.
+        Feedback.habitAnswered(yes = outcome == Outcome.SUCCESS, streak = null, sink = Feedback.toastSink(context))
     }
 
     companion object {

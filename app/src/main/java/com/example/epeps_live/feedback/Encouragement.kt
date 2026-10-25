@@ -1,0 +1,120 @@
+package com.example.epeps_live.feedback
+
+import kotlin.random.Random
+
+/**
+ * The little messages that pop up after you answer a habit or finish a task: encouraging when you did it, funny and
+ * a bit disappointed when you did not. Pure code so the rules are tested:
+ * - Most of the time (about 2 in 3) a message appears, at random, so it stays a surprise.
+ * - It always appears for a streak milestone, for a "no" that ends a long streak, and for finishing an overdue task.
+ * - The same line is never shown twice in a row.
+ */
+object Encouragement {
+    /** Streak lengths that always get a message. */
+    val MILESTONES = listOf(3, 7, 14, 21, 30, 50, 100, 200, 365)
+
+    /** A "no" that ends a streak of at least this many days always gets a message. */
+    const val BIG_SLIP = 7
+
+    private const val CHANCE = 2.0 / 3
+
+    /** After a habit answered yes. [newStreak] is the streak including this yes, or null when it is not known. */
+    fun habitYes(newStreak: Int?, random: Random, last: String? = null): String? {
+        val milestone = newStreak != null && newStreak in MILESTONES
+        if (!milestone && random.nextDouble() >= CHANCE) return null
+        val pool = if (milestone) MILESTONE.map { it.replace("{n}", newStreak.toString()) } else YES
+        return pick(pool, random, last)
+    }
+
+    /** After a habit answered no (for an avoid habit this is a slip). [lostStreak] is the streak it just ended. */
+    fun habitNo(lostStreak: Int?, random: Random, last: String? = null): String? {
+        val big = lostStreak != null && lostStreak >= BIG_SLIP
+        if (!big && random.nextDouble() >= CHANCE) return null
+        val pool = if (big) BIG_SLIP_MESSAGES.map { it.replace("{n}", lostStreak.toString()) } else NO
+        return pick(pool, random, last)
+    }
+
+    /** After a task is marked done; finishing an overdue one always gets a message. */
+    fun taskDone(wasOverdue: Boolean, random: Random, last: String? = null): String? {
+        if (!wasOverdue && random.nextDouble() >= CHANCE) return null
+        return pick(if (wasOverdue) TASK_LATE else TASK_DONE, random, last)
+    }
+
+    /** A gentle nag about an overdue task. The caller limits it to once a day. */
+    fun overdueNudge(name: String, status: String, random: Random, last: String? = null): String =
+        pick(NUDGE.map { it.replace("{name}", name).replace("{status}", status) }, random, last)
+
+    private fun pick(pool: List<String>, random: Random, last: String?): String =
+        pool.filter { it != last }.ifEmpty { pool }.random(random)
+
+    val YES = listOf(
+        "Nice one. Future you says thanks.",
+        "Look at you, being consistent.",
+        "Another one in the bag.",
+        "That's the stuff. Keep it rolling.",
+        "Quietly crushing it.",
+        "Small step, big streak energy.",
+        "Yes! Your habits are getting suspiciously good.",
+        "Boom. Done and dusted.",
+        "You said you would, and you did.",
+        "Streak: protected.",
+        "The couch is jealous.",
+        "Keep this up and people will start to notice.",
+    )
+
+    val MILESTONE = listOf(
+        "{n} days in a row. That's not luck, that's you.",
+        "{n} days! I'd high-five you if I had hands.",
+        "{n} days straight. Legendary behaviour.",
+        "{n} days. Okay, now you're just showing off.",
+    )
+
+    val NO = listOf(
+        "Oh. Well. That happened.",
+        "I'm not angry, just... a little disappointed.",
+        "Noted. The streak and I will be in the corner.",
+        "Tomorrow is a fresh start. Today is a... lesson.",
+        "Hm. Bold choice.",
+        "Even the best skip a day. Don't make it a hobby.",
+        "Your future self just sighed.",
+        "That's okay. Mostly. Kind of.",
+        "The habit looked at you. Quietly. Sadly.",
+        "Alright, alright. Back on the horse tomorrow.",
+        "Plot twist: you can do better. You know it.",
+        "No judgement. (Some judgement.)",
+    )
+
+    val BIG_SLIP_MESSAGES = listOf(
+        "{n} days gone, just like that. Tomorrow we rebuild.",
+        "Oof. {n} days, over. Deep breath, restart.",
+        "That was a {n}-day streak. It lived well.",
+    )
+
+    val TASK_DONE = listOf(
+        "Done. One less thing nagging you.",
+        "Task crushed. Go reward yourself.",
+        "Checked off. Feels good, right?",
+        "Look at you, being an adult.",
+        "That's off the list.",
+        "Handled. Next!",
+        "Productivity level: unreasonable.",
+        "Smooth. Very smooth.",
+        "Chore defeated.",
+    )
+
+    val TASK_LATE = listOf(
+        "Better late than never. Mostly.",
+        "Finally! The task and I were getting worried.",
+        "Overdue, but not forgotten. Well done.",
+        "It took a while, but it's done. Good job.",
+        "Better late than guilt-ridden.",
+        "Late, but it counts.",
+    )
+
+    val NUDGE = listOf(
+        "\"{name}\" is {status}. Just saying.",
+        "\"{name}\" has been waiting: {status}. Awkward.",
+        "Still no \"{name}\"? ({status})",
+        "\"{name}\" misses you. {status}.",
+    )
+}
