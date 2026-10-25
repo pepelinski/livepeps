@@ -4,7 +4,6 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -36,12 +35,4 @@ abstract class ExerciseDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun saveSettings(settings: SportSettings)
-
-    /** Adds the starter list exactly once, so deleting every exercise later does not bring them back. */
-    @Transaction
-    open suspend fun loadStarterOnce(starter: List<Exercise>) {
-        if (getSettings()?.starterLoaded == true) return
-        insertAll(starter)
-        saveSettings(SportSettings(starterLoaded = true))
-    }
 }

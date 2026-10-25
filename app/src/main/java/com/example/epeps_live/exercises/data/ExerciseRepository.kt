@@ -16,6 +16,4 @@ class ExerciseRepository(private val dao: ExerciseDao) {
     }
 
     suspend fun delete(id: Long) = dao.delete(id)
-
-    suspend fun ensureStarter() = dao.loadStarterOnce(StarterExercises.all)
 }

@@ -1,5 +1,6 @@
 package com.example.epeps_live.exercises.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -27,9 +28,13 @@ data class Exercise(
     }
 }
 
-/** The single row of sport settings (id is always 0). Remembers that the starter list was added once. */
+/**
+ * The single row of sport settings (id is always 0). Remembers which built-in content the phone has received:
+ * [starterLoaded] is the original flag from before packs had versions, [starterVersion] the newest pack applied.
+ */
 @Entity(tableName = "sport_settings")
 data class SportSettings(
     @PrimaryKey val id: Int = 0,
     val starterLoaded: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val starterVersion: Int = 0,
 )

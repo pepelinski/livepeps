@@ -19,7 +19,8 @@ function in its own package so new ones can be added without touching existing o
 - Small steps, each one builds and runs on the phone before the next starts.
 - **Commit after every development step**, once it builds and the tests pass, with a message saying what changed
   and why. Never leave a working feature uncommitted at the end of a session, so going back is always easy.
-  Milestones are tagged (`m1-habits-core`, `m2-habit-tracker-complete`, `m3-interval-timer`, `m4-sport`; next `m5-...`).
+  Milestones are tagged (`m1-habits-core`, `m2-habit-tracker-complete`, `m3-interval-timer`, `m4-sport`,
+  `m5-sport-menu-and-content`; next `m6-...`).
   The repository is local only for now (branch `main`, no remote). Do not rewrite history.
 - Do not add dependencies or permissions without saying why.
 - Bare bones first. Anything marked "Later" below is not to be built yet.
@@ -39,7 +40,8 @@ Decisions made with the owner:
 - **Gambler**: spins from the whole library; category and equipment filters exist but are collapsed by default.
 - **Routines**: an ordered list that is stepped through on its own screen (current exercise, reps or a countdown for
   timed ones, then next). Stretch routines work the same way. They do **not** run through the interval timer.
-- **Starter list**: 31 editable common exercises are added once on first use (never again, even if all are deleted).
+- **Starter content** ships in versioned packs (see "Built-in content packs" below): editable exercises and ready-made
+  routines that arrive with the app and can be deleted again.
 - Each function gets its own bottom-bar tab: Habits, Timer, Routines, Gambler, Exercises (five is the maximum).
 Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (done). Milestone tag `m4-sport`.
 
@@ -56,6 +58,25 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
 - Filters and the last result live in `GamblerViewModel`, so switching tabs keeps them; nothing is stored in the
   database. No workout log yet (idea, not committed).
 - Pure logic in `gambler/domain/Gambler` is unit tested; the gambler reads the library only through `ExerciseRepository`.
+
+### Built-in content packs (implemented, package `sport/data`)
+- `StarterContent` holds versioned **packs** of exercises and routines. Pack 1 is the original 31 exercises. **Pack 2**
+  (added 2026-10-25) adds 82 exercises and 14 routines: push-up variations and bodyweight strength, core and stability
+  work, HIIT moves, and the new categories **Yoga** and **Desk**; routines: HIIT quick / classic / low impact, Morning
+  yoga 5 and 10 min, Evening wind-down short and long, Desk reset 2 min / Desk activator 5 min / Desk stretch 8 min,
+  Push-up builder, Core basics, Stability and balance, Bodyweight full body. Asymmetric poses say "(both sides)" in
+  their name and the amount covers both sides. HIIT routines are timed moves you start yourself, so you set the rest.
+- `StarterContentLoader.applyPending()` runs at every app start (`MainActivity`). It applies every pack newer than
+  `sport_settings.starterVersion` in one transaction and records the new version. A phone from before versions existed
+  (`starterLoaded` true, version 0) counts as version 1. So **new content arrives automatically with an app update
+  (nothing is downloaded) and anything the owner deletes stays deleted**: an applied pack is never applied again.
+- It only adds: an exercise or routine whose name already exists is skipped, and a routine step whose exercise was
+  deleted is left out rather than bringing the exercise back (a routine with no resolvable steps is not created).
+- **To ship new content later**: add a `StarterPack` with the next version to `StarterContent.packs`. The unit test
+  `StarterContentTest` checks that names are unique, ranges valid, every routine step names a real exercise within
+  its range, and which packs a phone still needs.
+- The built-in content is only a starting point; every item can be edited or deleted in the app. There is no
+  "restore built-in content" button yet.
 
 ### Routines (implemented, package `routines`)
 - Data (database v8): `routines` (name) and `routine_steps` (routine, position 0..n-1, exercise, amount in reps or
@@ -76,9 +97,10 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
 - The countdown runs only while the screen is on (not as a foreground service): routines are done looking at the phone.
 
 ### Exercise library (implemented, package `exercises`)
-- The **shared resource**: `exercises/data` (`Exercise`, `ExerciseDao`, `ExerciseRepository`, `StarterExercises`).
+- The **shared resource**: `exercises/data` (`Exercise`, `ExerciseDao`, `ExerciseRepository`).
   Routines and the gambler read exercises only through `ExerciseRepository`, never through the DAO.
-- Data (database v7): `exercises` and the single-row `sport_settings` (`starterLoaded`).
+- Data: `exercises` and the single-row `sport_settings` (`starterLoaded`, `starterVersion`: which content packs the
+  phone has received).
 - Screen: categories as collapsed sections with a count ("Core (7)", Show / Hide); tap an exercise to edit it, + adds
   one. The dialog takes name, category (existing ones offered as chips), reps / timed, min and max, and equipment (chips).
   A blank category becomes "General". Deleting asks for confirmation.
@@ -263,10 +285,10 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 8 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 9 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
-    spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`).
+    spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`).
     Exported schemas are in `app/schemas` and must be committed with every schema change. New non-null columns
     need `@ColumnInfo(defaultValue = ...)` for auto-migration.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`

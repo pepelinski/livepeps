@@ -11,6 +11,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.example.epeps_live.data.AppDatabase
+import com.example.epeps_live.sport.data.StarterContentLoader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -48,6 +53,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Built-in exercises and routines: receives any content pack this phone does not have yet (a no-op otherwise).
+        lifecycleScope.launch(Dispatchers.IO) { StarterContentLoader(AppDatabase.get(applicationContext)).applyPending() }
         // After a rotation the same intent is delivered again; only act on a fresh launch.
         if (savedInstanceState == null) pendingDestination = intent.getStringExtra(EXTRA_DESTINATION)
         setContent {

@@ -18,6 +18,9 @@ abstract class RoutineDao {
     @Query("SELECT * FROM routines WHERE id = :id")
     abstract suspend fun getRoutine(id: Long): Routine?
 
+    @Query("SELECT * FROM routines")
+    abstract suspend fun getRoutines(): List<Routine>
+
     @Query(
         "SELECT s.position AS position, s.exerciseId AS exerciseId, s.amount AS amount, e.name AS name, e.kind AS kind " +
             "FROM routine_steps s INNER JOIN exercises e ON e.id = s.exerciseId " +

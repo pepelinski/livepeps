@@ -18,10 +18,6 @@ class ExercisesViewModel(app: Application) : AndroidViewModel(app) {
     val exercises: StateFlow<List<Exercise>?> =
         repository.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    init {
-        viewModelScope.launch { repository.ensureStarter() }
-    }
-
     fun save(exercise: Exercise) {
         viewModelScope.launch { repository.save(exercise) }
     }
