@@ -43,6 +43,14 @@ class TaskTextTest {
     }
 
     @Test
+    fun dueText_exactly72HoursStillReadsAsHours() {
+        // a task set to "72 hours" must not say "3 days" in the first minute
+        assertEquals("due in 72 h", due(hours(72)))
+        assertEquals("due in 72 h", due(hours(72) + 30))
+        assertEquals("overdue by 72 h", due(-hours(72)))
+    }
+
+    @Test
     fun dueText_hoursAreRoundedDown() {
         assertEquals("due in 2 h", due(hours(2) + 59))
         assertEquals("overdue by 2 h", due(-(hours(2) + 59)))
@@ -51,11 +59,11 @@ class TaskTextTest {
     // ---- from 72 hours on: days ----
 
     @Test
-    fun dueText_from72HoursOnCountsDays() {
-        assertEquals("due in 3 days", due(hours(72)))
+    fun dueText_beyond73HoursCountsDays() {
+        assertEquals("due in 3 days", due(hours(73)))
         assertEquals("due in 5 days", due(hours(5 * 24)))
         assertEquals("due in 13 days", due(hours(13 * 24)))
-        assertEquals("overdue by 3 days", due(-hours(72)))
+        assertEquals("overdue by 3 days", due(-hours(73)))
         assertEquals("overdue by 5 days", due(-hours(5 * 24)))
     }
 

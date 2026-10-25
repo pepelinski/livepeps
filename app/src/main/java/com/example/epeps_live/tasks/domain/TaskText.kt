@@ -19,7 +19,10 @@ enum class Urgency { OVERDUE, TODAY, SOON, LATER }
 object TaskText {
     private const val SOON_DAYS = 3L
 
-    /** Below this many hours away (or overdue) the distance is counted in hours, beyond it in days. */
+    /**
+     * Up to this many hours away (or overdue) the distance is counted in hours, beyond it in days. A task set to
+     * "72 hours" therefore reads "due in 72 h" straight after it is started, not "3 days" for the first minute.
+     */
     const val HOURS_LIMIT = 72L
 
     fun daysUntil(due: LocalDate, today: LocalDate): Long = ChronoUnit.DAYS.between(today, due)
@@ -46,7 +49,7 @@ object TaskText {
         return when {
             away == 0L -> "due now"
             away < 60 -> if (later) "due in $away min" else "overdue by $away min"
-            away < HOURS_LIMIT * 60 -> {
+            away < (HOURS_LIMIT + 1) * 60 -> {
                 val hours = away / 60
                 if (later) "due in $hours h" else "overdue by $hours h"
             }
