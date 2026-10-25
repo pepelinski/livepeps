@@ -31,6 +31,7 @@ import com.example.epeps_live.routines.ui.RoutineRunScreen
 import com.example.epeps_live.routines.ui.RoutinesScreen
 import com.example.epeps_live.routines.ui.RoutinesViewModel
 import com.example.epeps_live.score.ScoreScreen
+import com.example.epeps_live.sport.ui.SportScreen
 import com.example.epeps_live.score.ScoreViewModel
 import com.example.epeps_live.timer.ui.TimerRunScreen
 import com.example.epeps_live.timer.ui.TimerScreen
@@ -61,11 +62,18 @@ class MainActivity : ComponentActivity() {
                 }
 
                 // One tab per function; switching keeps each tab's own back stack.
+                val sportScreens = setOf("routines", "gambler", "exercises")
                 val goToTab: (String) -> Unit = { route ->
-                    nav.navigate(route) {
-                        popUpTo("habits") { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
+                    val here = nav.currentDestination?.route
+                    if (route == "sport" && here != null && here in sportScreens) {
+                        // Tapping Sport while inside one of its screens returns to the Sport menu.
+                        nav.popBackStack("sport", inclusive = false)
+                    } else {
+                        nav.navigate(route) {
+                            popUpTo("habits") { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 }
                 val openRun: () -> Unit = {
@@ -134,11 +142,15 @@ class MainActivity : ComponentActivity() {
                     composable("timer") {
                         TimerScreen(timerViewModel, onSelectTab = goToTab, onOpenRun = openRun)
                     }
+                    composable("sport") {
+                        SportScreen(onSelectTab = goToTab, onOpen = { nav.navigate(it) })
+                    }
                     composable("routines") {
                         val routinesViewModel: RoutinesViewModel = viewModel()
                         RoutinesScreen(
                             routinesViewModel,
                             onSelectTab = goToTab,
+                            onBack = { nav.popBackStack() },
                             onOpenRoutine = { nav.navigate("routines/edit/$it") },
                             onStartRoutine = { nav.navigate("routines/run/$it") },
                         )
@@ -169,11 +181,11 @@ class MainActivity : ComponentActivity() {
                     }
                     composable("gambler") {
                         val gamblerViewModel: GamblerViewModel = viewModel()
-                        GamblerScreen(gamblerViewModel, onSelectTab = goToTab)
+                        GamblerScreen(gamblerViewModel, onSelectTab = goToTab, onBack = { nav.popBackStack() })
                     }
                     composable("exercises") {
                         val exercisesViewModel: ExercisesViewModel = viewModel()
-                        ExercisesScreen(exercisesViewModel, onSelectTab = goToTab)
+                        ExercisesScreen(exercisesViewModel, onSelectTab = goToTab, onBack = { nav.popBackStack() })
                     }
                     composable("timer/run") {
                         TimerRunScreen(timerViewModel, onBack = { nav.popBackStack() })

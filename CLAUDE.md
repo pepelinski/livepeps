@@ -137,9 +137,11 @@ happen within at most that time. Not designed yet; things to settle when it is p
 - Starting it could later be tied to the sport log, so a logged training starts the countdown automatically.
 
 ## Navigation (implemented)
-- A bottom bar (`ui/MainBottomBar.kt`) with one tab per function: **Habits**, **Timer**, **Routines**, **Gambler**,
-  **Exercises**. Five is the most a bottom bar should hold, so the next function needs a different layout (e.g. a
-  home screen with tiles, or grouping the sport tabs under one). Add an item there and a route in `MainActivity`.
+- A bottom bar (`ui/MainBottomBar.kt`) with three tabs: **Habits**, **Timer**, **Sport**. The **Sport** tab opens a menu
+  (`sport/ui/SportScreen`, three cards) leading to **Routines**, **Gambler** and **Exercises**; each of those has a
+  Back button to the menu and keeps the Sport tab highlighted. Tapping the Sport tab while inside one of them returns
+  to the menu (handled in `MainActivity.goToTab`). The interval timer keeps its own tab. This leaves room for two more
+  tabs (the bar holds five at most). A new function adds an item to the bar and a route in `MainActivity`.
   Tab icons are small vector drawables, no icon library.
 - Notifications open screens through the intent extra `MainActivity.EXTRA_DESTINATION` (a route such as `review` or
   `timer/run`); the activity navigates there once.

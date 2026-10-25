@@ -18,6 +18,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,14 +34,20 @@ import com.example.epeps_live.ui.MainBottomBar
 fun RoutinesScreen(
     viewModel: RoutinesViewModel,
     onSelectTab: (String) -> Unit,
+    onBack: () -> Unit,
     onOpenRoutine: (Long) -> Unit,
     onStartRoutine: (Long) -> Unit,
 ) {
     val summaries by viewModel.summaries.collectAsStateWithLifecycle()
 
     Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("Routines") }) },
-        bottomBar = { MainBottomBar("routines", onSelectTab) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Routines") },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+            )
+        },
+        bottomBar = { MainBottomBar("sport", onSelectTab) },
         floatingActionButton = { FloatingActionButton(onClick = { viewModel.create(onOpenRoutine) }) { Text("+") } },
     ) { padding ->
         val list = summaries

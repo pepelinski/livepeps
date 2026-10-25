@@ -8,7 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
 import com.example.epeps_live.R
 
-/** One tab per function. A new function adds an item here and a route in MainActivity. */
+/**
+ * One tab per function. The sport screens (routines, gambler, exercises) share the Sport tab and are reached
+ * from its menu. A new function adds an item here and a route in MainActivity.
+ */
 @Composable
 fun MainBottomBar(selected: String, onSelect: (String) -> Unit) {
     NavigationBar {
@@ -25,22 +28,10 @@ fun MainBottomBar(selected: String, onSelect: (String) -> Unit) {
             label = { Text("Timer") },
         )
         NavigationBarItem(
-            selected = selected == "routines",
-            onClick = { onSelect("routines") },
-            icon = { Icon(painterResource(R.drawable.ic_list), contentDescription = null) },
-            label = { Text("Routines") },
-        )
-        NavigationBarItem(
-            selected = selected == "gambler",
-            onClick = { onSelect("gambler") },
-            icon = { Icon(painterResource(R.drawable.ic_casino), contentDescription = null) },
-            label = { Text("Gambler") },
-        )
-        NavigationBarItem(
-            selected = selected == "exercises",
-            onClick = { onSelect("exercises") },
+            selected = selected == "sport",
+            onClick = { onSelect("sport") },
             icon = { Icon(painterResource(R.drawable.ic_fitness), contentDescription = null) },
-            label = { Text("Exercises") },
+            label = { Text("Sport") },
         )
     }
 }

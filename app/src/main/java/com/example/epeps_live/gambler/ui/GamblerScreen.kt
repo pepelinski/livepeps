@@ -53,7 +53,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun GamblerScreen(viewModel: GamblerViewModel, onSelectTab: (String) -> Unit) {
+fun GamblerScreen(viewModel: GamblerViewModel, onSelectTab: (String) -> Unit, onBack: () -> Unit) {
     val library by viewModel.library.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val pick by viewModel.pick.collectAsStateWithLifecycle()
@@ -75,8 +75,13 @@ fun GamblerScreen(viewModel: GamblerViewModel, onSelectTab: (String) -> Unit) {
     }
 
     Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("Gambler") }) },
-        bottomBar = { MainBottomBar("gambler", onSelectTab) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Gambler") },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+            )
+        },
+        bottomBar = { MainBottomBar("sport", onSelectTab) },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),

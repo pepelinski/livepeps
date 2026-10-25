@@ -18,6 +18,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -35,15 +36,20 @@ import com.example.epeps_live.ui.MainBottomBar
 /** The library: categories as collapsed sections, tap an exercise to edit it, + to add one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExercisesScreen(viewModel: ExercisesViewModel, onSelectTab: (String) -> Unit) {
+fun ExercisesScreen(viewModel: ExercisesViewModel, onSelectTab: (String) -> Unit, onBack: () -> Unit) {
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     var editing by remember { mutableStateOf<Exercise?>(null) }
     var adding by remember { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("Exercises") }) },
-        bottomBar = { MainBottomBar("exercises", onSelectTab) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Exercises") },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+            )
+        },
+        bottomBar = { MainBottomBar("sport", onSelectTab) },
         floatingActionButton = { FloatingActionButton(onClick = { adding = true }) { Text("+") } },
     ) { padding ->
         val list = exercises
