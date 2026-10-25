@@ -1,4 +1,4 @@
-package com.example.epeps_live.habits.data
+﻿package com.example.epeps_live.habits.data
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
@@ -10,8 +10,11 @@ import java.time.LocalDate
 /** DO: yes continues the streak. AVOID: no continues the streak ("days without"). */
 enum class HabitMode { DO, AVOID }
 
-/** Only YES_NO exists for now. QUANTITY is a planned extension, see CLAUDE.md. */
-enum class HabitType { YES_NO }
+/**
+ * YES_NO: a daily question. QUANTITY: an amount per day against a target (DO = at least, AVOID = at most); the amount is
+ * turned into the usual yes / no by `QuantityRules`.
+ */
+enum class HabitType { YES_NO, QUANTITY }
 
 /** Neutral result of a day, so streak code is identical for DO and AVOID habits. */
 enum class Outcome { SUCCESS, FAILURE }
@@ -40,6 +43,10 @@ data class Habit(
     val lastReminderDate: LocalDate? = null,
     /** Position in the colour palette, or -1 for no colour. Shown on the habit's card and as its notification accent. */
     @ColumnInfo(defaultValue = "-1") val colorIndex: Int = -1,
+    /** QUANTITY only: the amount per day to reach (DO) or not to pass (AVOID). */
+    @ColumnInfo(defaultValue = "1") val target: Int = 1,
+    /** QUANTITY only: what is counted, e.g. "glasses". */
+    @ColumnInfo(defaultValue = "''") val unit: String = "",
 )
 
 /** Everything the user can configure about a habit's reminder, edited as one unit. */
@@ -77,7 +84,8 @@ data class HabitEntry(
     val habitId: Long,
     val date: LocalDate,
     val outcome: Outcome,
-    /** Unused for YES_NO. Reserved for quantity habits. */
+    /** The day's amount for a QUANTITY habit; null for YES_NO. */
     val value: Double? = null,
     val note: String? = null,
 )
+

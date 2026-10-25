@@ -1,4 +1,4 @@
-package com.example.epeps_live.habits.ui
+﻿package com.example.epeps_live.habits.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -7,7 +7,10 @@ import com.example.epeps_live.data.AppDatabase
 import com.example.epeps_live.data.Today
 import com.example.epeps_live.feedback.Feedback
 import com.example.epeps_live.feedback.MessageCenter
+import com.example.epeps_live.habits.data.AmountSpec
 import com.example.epeps_live.habits.data.Habit
+import com.example.epeps_live.habits.data.HabitType
+import com.example.epeps_live.habits.domain.QuantityRules
 import com.example.epeps_live.habits.data.HabitMode
 import com.example.epeps_live.habits.data.HabitRepository
 import com.example.epeps_live.habits.data.HabitWithStats
@@ -65,19 +68,47 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     /** Call when the app comes to the foreground so a new day is picked up. */
     fun refreshToday() = Today.refresh()
 
-    fun addHabit(name: String, question: String, mode: HabitMode, colorIndex: Int) {
+    fun addHabit(name: String, question: String, mode: HabitMode, colorIndex: Int, spec: AmountSpec) {
         if (name.isBlank()) return
         viewModelScope.launch {
-            val q = question.ifBlank { defaultQuestion(mode) }
-            repository.addHabit(name, q, mode, colorIndex, today.value)
+            val q = question.ifBlank { defaultQuestion(mode, spec) }
+            repository.addHabit(name, q, mode, colorIndex, spec, today.value)
         }
     }
 
-    fun editHabit(habitId: Long, name: String, question: String, mode: HabitMode, colorIndex: Int) {
+    fun editHabit(habitId: Long, name: String, question: String, mode: HabitMode, colorIndex: Int, spec: AmountSpec) {
         if (name.isBlank()) return
         viewModelScope.launch {
-            repository.updateDetails(habitId, name, question.ifBlank { defaultQuestion(mode) }, mode, colorIndex)
+            repository.updateDetails(habitId, name, question.ifBlank { defaultQuestion(mode, spec) }, mode, colorIndex, spec)
         }
+    }
+
+    /** Quantity habits: adds [delta] (the + and - buttons) to today's amount. */
+    fun changeAmount(item: HabitWithStats, delta: Int) = setTodayAmount(item, item.todayValue + delta)
+
+    /**
+     * Quantity habits: sets today's amount; 0 clears it. Reaching the target (or passing the limit of an avoid habit)
+     * for the first time today earns the same little message as a yes (or a no).
+     */
+    fun setTodayAmount(item: HabitWithStats, amount: Int) {
+        val habit = item.habit
+        val next = amount.coerceAtLeast(0)
+        viewModelScope.launch {
+            repository.setAmount(habit.id, today.value, if (next == 0) null else next)
+            if (next > 0) NotificationHelper.dismissIfDecided(getApplication(), habit, next)
+        }
+        val before = QuantityRules.decided(habit.mode, habit.target, item.todayValue)
+        if (!before && QuantityRules.decided(habit.mode, habit.target, next)) {
+            when (habit.mode) {
+                HabitMode.DO -> Feedback.habitAnswered(true, item.stats.currentStreak + 1, MessageCenter::show)
+                HabitMode.AVOID -> Feedback.habitAnswered(false, item.stats.currentStreak, MessageCenter::show)
+            }
+        }
+    }
+
+    /** Quantity habits: sets or clears the amount of any day (the history calendar). */
+    fun setAmount(habitId: Long, date: LocalDate, amount: Int?) {
+        viewModelScope.launch { repository.setAmount(habitId, date, amount) }
     }
 
     /**
@@ -135,8 +166,15 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Used only when the question field is left empty. The name is shown next to it, so no need to repeat it. */
-    private fun defaultQuestion(mode: HabitMode) = when (mode) {
-        HabitMode.DO -> "Did you do it today?"
-        HabitMode.AVOID -> "Did you avoid it today?"
+    private fun defaultQuestion(mode: HabitMode, spec: AmountSpec): String {
+        if (spec.type == HabitType.QUANTITY) {
+            val unit = spec.unit.trim().ifBlank { "times" }
+            return if (mode == HabitMode.AVOID) "How many $unit today? (at most ${spec.target})" else "How many $unit today? (at least ${spec.target})"
+        }
+        return when (mode) {
+            HabitMode.DO -> "Did you do it today?"
+            HabitMode.AVOID -> "Did you avoid it today?"
+        }
     }
 }
+

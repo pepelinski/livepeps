@@ -164,7 +164,8 @@ class MainActivity : ComponentActivity() {
                             onBack = { nav.popBackStack() },
                             onSetReminder = { habitsViewModel.setReminder(id, it) },
                             onSetOutcome = { date, outcome -> habitsViewModel.setOutcome(id, date, outcome) },
-                            onEdit = { name, question, mode, color -> habitsViewModel.editHabit(id, name, question, mode, color) },
+                            onEdit = { name, question, mode, color, spec -> habitsViewModel.editHabit(id, name, question, mode, color, spec) },
+                            onSetAmount = { date, amount -> habitsViewModel.setAmount(id, date, amount) },
                             onTestNotification = { item?.let { habitsViewModel.sendTestNotification(it.habit) } },
                             onSetArchived = { habitsViewModel.setArchived(id, it) },
                             onDelete = { habitsViewModel.delete(id) },
@@ -291,6 +292,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_DESTINATION = "destination"
     }
 }
+
 
 
 

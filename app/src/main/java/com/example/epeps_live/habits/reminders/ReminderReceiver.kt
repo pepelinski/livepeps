@@ -1,4 +1,4 @@
-package com.example.epeps_live.habits.reminders
+﻿package com.example.epeps_live.habits.reminders
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -6,7 +6,9 @@ import android.content.Intent
 import com.example.epeps_live.data.AppDatabase
 import com.example.epeps_live.feedback.Feedback
 import com.example.epeps_live.habits.data.HabitRepository
+import com.example.epeps_live.habits.data.HabitMode
 import com.example.epeps_live.habits.data.Outcome
+import com.example.epeps_live.habits.domain.QuantityRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,6 +33,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     ACTION_REMIND -> remind(app, repository, habitId)
                     ACTION_YES, ACTION_NO -> answer(app, repository, habitId, intent)
+                    ACTION_ADD -> addOne(app, repository, habitId, intent)
                 }
             } finally {
                 pending.finish()
@@ -58,11 +61,25 @@ class ReminderReceiver : BroadcastReceiver() {
         Feedback.habitAnswered(yes = outcome == Outcome.SUCCESS, streak = null, sink = Feedback.toastSink(context))
     }
 
+    /** The +1 button of a quantity habit's notification. */
+    private suspend fun addOne(context: Context, repository: HabitRepository, habitId: Long, intent: Intent) {
+        val habit = repository.getHabit(habitId) ?: return
+        val date = LocalDate.ofEpochDay(intent.getLongExtra(EXTRA_DATE, LocalDate.now().toEpochDay()))
+        val before = repository.amountOn(habitId, date)
+        repository.setAmount(habitId, date, before + 1)
+        if (!QuantityRules.decided(habit.mode, habit.target, before) && QuantityRules.decided(habit.mode, habit.target, before + 1)) {
+            NotificationHelper.dismiss(context, habitId)
+            Feedback.habitAnswered(yes = habit.mode == HabitMode.DO, streak = null, sink = Feedback.toastSink(context))
+        }
+    }
+
     companion object {
         const val ACTION_REMIND = "com.example.epeps_live.REMIND"
         const val ACTION_YES = "com.example.epeps_live.ANSWER_YES"
         const val ACTION_NO = "com.example.epeps_live.ANSWER_NO"
+        const val ACTION_ADD = "com.example.epeps_live.ADD_ONE"
         const val EXTRA_HABIT_ID = "habit_id"
         const val EXTRA_DATE = "date_epoch_day"
     }
 }
+

@@ -375,7 +375,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 18 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 19 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
     spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`, 11 to 12 added `tasks.dueMinutes` and `tasks.showInWidget`, 12 to 13 added `habits.colorIndex` and `category_colors`).
@@ -385,11 +385,17 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
   - unique on (habitId, date)
   - `value` is unused for YES_NO and exists so quantity habits can be added without restructuring.
 
-### Planned extension, not built yet: quantity habits
-Because of `Habit.type` and `HabitEntry.value`, a quantity habit (e.g. "glasses of water") is a small change:
-add `type = QUANTITY` plus a `target` and `unit` column to `Habit` (one Room migration), let the entry
-store the number in `value`, and derive `outcome` from `value >= target`. Streak, score and
-reminder code stay unchanged because they only read `outcome`. Do not add this until asked.
+### Quantity habits (implemented 2026-10-25)
+A habit can count an amount per day instead of a yes / no (`Habit.type = QUANTITY`, `target`, `unit`; database v19). A DO habit
+is "at least the target" (8 glasses of water), an AVOID habit "at most the target" (2 coffees). The day's amount is stored in
+`HabitEntry.value`, and `habits/domain/QuantityRules` turns it into the usual yes / no when the repository builds the outcomes, so
+streaks, review and score are unchanged: while the day runs a shortfall is undecided (an "at least" day is a yes once reached; an
+"at most" day is a no once passed); after midnight any logged amount that missed the target is a no; a day with nothing logged is
+unanswered, which counts as a yes. An entry without an amount falls back to its stored yes / no, so changing a habit's type loses
+nothing. The card shows minus, "5 / 8 glasses" (tap to type an exact amount) and plus over a thin progress bar (green when
+reached, red when an at-most limit is passed); reaching the target gives the usual little message. The reminder notification has a
+**+1** button instead of Yes / No. In the history calendar a day is changed by typing its amount; in the review a tap stands for the
+amount that equals a yes or no (`QuantityRules.amountFor`).
 
 ### Score architecture (implemented, built to take other functions later)
 - The score screen is app-level (`com.example.epeps_live.score`), not part of habits. It is a set of small
@@ -421,7 +427,6 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 
 ### Later (explicitly not now)
 - Automatic reminder fading (e.g. weekly after N clean days)
-- Quantity habits
 - Backup / export
 - Widgets
 - Other app functions (to be defined)
@@ -434,6 +439,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 

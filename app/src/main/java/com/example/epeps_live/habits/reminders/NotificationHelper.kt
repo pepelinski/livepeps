@@ -1,4 +1,4 @@
-package com.example.epeps_live.habits.reminders
+﻿package com.example.epeps_live.habits.reminders
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import com.example.epeps_live.MainActivity
 import com.example.epeps_live.R
 import com.example.epeps_live.habits.data.Habit
+import com.example.epeps_live.habits.data.HabitType
 import com.example.epeps_live.ui.ColorPalette
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
@@ -70,8 +71,15 @@ object NotificationHelper {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setTimeoutAfter(TimeUnit.HOURS.toMillis(24))
-            .addAction(0, "Yes", answer(ReminderReceiver.ACTION_YES))
-            .addAction(0, "No", answer(ReminderReceiver.ACTION_NO))
+            .apply {
+                // A quantity habit has no yes / no: one button adds one to today's amount.
+                if (habit.type == HabitType.QUANTITY) {
+                    addAction(0, "+1", answer(ReminderReceiver.ACTION_ADD))
+                } else {
+                    addAction(0, "Yes", answer(ReminderReceiver.ACTION_YES))
+                    addAction(0, "No", answer(ReminderReceiver.ACTION_NO))
+                }
+            }
             .build()
         manager.notify(id, notification)
     }
@@ -106,7 +114,13 @@ object NotificationHelper {
         manager.notify(REVIEW_ID, notification)
     }
 
+    /** Answering in the app makes a pending reminder pointless once the amount has decided the day. */
+    fun dismissIfDecided(context: Context, habit: Habit, amount: Int) {
+        if (com.example.epeps_live.habits.domain.QuantityRules.decided(habit.mode, habit.target, amount)) dismiss(context, habit.id)
+    }
+
     fun dismiss(context: Context, habitId: Long) {
         context.getSystemService(NotificationManager::class.java).cancel(habitId.toInt())
     }
 }
+

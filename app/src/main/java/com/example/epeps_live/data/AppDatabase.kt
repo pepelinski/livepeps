@@ -67,6 +67,7 @@ import java.time.LocalDate
         AutoMigration(from = 15, to = 16), // tasks.reminderHours
         AutoMigration(from = 16, to = 17), // new table workout_log
         AutoMigration(from = 17, to = 18), // workout_log.routine, reps, session
+        AutoMigration(from = 18, to = 19), // habits.target, habits.unit
     ],
     exportSchema = true,
 )
@@ -95,7 +96,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
 
         /** The schema version; every schema change raises it and adds an auto-migration above. */
-        const val VERSION = 18
+        const val VERSION = 19
 
         const val FILE_NAME = "epeps_live.db"
 
@@ -121,6 +122,7 @@ class Converters {
     @TypeConverter
     fun toEpochDay(date: LocalDate?): Long? = date?.toEpochDay()
 }
+
 
 
 

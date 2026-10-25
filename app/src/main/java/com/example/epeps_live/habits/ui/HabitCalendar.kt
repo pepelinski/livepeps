@@ -1,4 +1,4 @@
-package com.example.epeps_live.habits.ui
+﻿package com.example.epeps_live.habits.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.epeps_live.habits.data.Habit
+import com.example.epeps_live.habits.data.HabitType
 import com.example.epeps_live.habits.data.Outcome
 import com.example.epeps_live.habits.domain.MonthGrid
 import java.time.LocalDate
@@ -49,6 +50,9 @@ fun HabitCalendar(
     habit: Habit,
     outcomes: Map<LocalDate, Outcome>,
     onSetOutcome: (LocalDate, Outcome?) -> Unit,
+    /** Quantity habits: the amount on each day, and how to change one (null clears the day). */
+    values: Map<LocalDate, Int> = emptyMap(),
+    onSetAmount: (LocalDate, Int?) -> Unit = { _, _ -> },
 ) {
     val today = remember { LocalDate.now() }
     // Achieved habits are frozen: nothing after the day they were archived can be edited.
@@ -101,7 +105,35 @@ fun HabitCalendar(
         Legend()
     }
 
-    selected?.let { date ->
+    selected?.takeIf { habit.type == HabitType.QUANTITY }?.let { date ->
+        // A quantity day is changed by typing its amount; Clear takes it back to unanswered.
+        var text by remember(date) { mutableStateOf(values[date]?.toString().orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { selected = null },
+            title = { Text(date.format(dayFormat)) },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.filter(Char::isDigit).take(4) },
+                    label = { Text(habit.unit.ifBlank { "Amount" }) },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onSetAmount(date, text.toIntOrNull() ?: 0); selected = null }, enabled = text.isNotEmpty()) { Text("Save") }
+            },
+            dismissButton = {
+                Row {
+                    if (values[date] != null || outcomes[date] != null) {
+                        TextButton(onClick = { onSetAmount(date, null); selected = null }) { Text("Clear") }
+                    }
+                    TextButton(onClick = { selected = null }) { Text("Cancel") }
+                }
+            },
+        )
+    }
+
+    selected?.takeIf { habit.type != HabitType.QUANTITY }?.let { date ->
         AlertDialog(
             onDismissRequest = { selected = null },
             title = { Text(date.format(dayFormat)) },
@@ -174,3 +206,4 @@ private fun LegendItem(color: Color, label: String) {
 }
 
 private const val MAX_MONTHS_BACK = 36
+

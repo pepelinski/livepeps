@@ -1,6 +1,7 @@
-package com.example.epeps_live.habits.data
+﻿package com.example.epeps_live.habits.data
 
 import com.example.epeps_live.habits.domain.HabitStats
+import com.example.epeps_live.habits.domain.QuantityRules
 import com.example.epeps_live.habits.domain.ReviewDays
 import com.example.epeps_live.habits.domain.StreakCalculator
 import kotlinx.coroutines.flow.Flow
@@ -13,9 +14,15 @@ data class HabitWithStats(
     /** Today's answer, or null if still unanswered. */
     val todayOutcome: Outcome?,
     val stats: HabitStats,
-    /** Every answered day, for the history calendar. */
+    /** Every answered day, for the history calendar. For a quantity habit a day still undecided is left out. */
     val outcomes: Map<LocalDate, Outcome>,
+    /** Quantity habits: the amount logged on each day, and today's. */
+    val values: Map<LocalDate, Int> = emptyMap(),
+    val todayValue: Int = 0,
 )
+
+/** The yes / no or amount settings of a habit as edited in the form. */
+data class AmountSpec(val type: HabitType = HabitType.YES_NO, val target: Int = 1, val unit: String = "")
 
 class HabitRepository(private val dao: HabitDao) {
 
@@ -24,7 +31,17 @@ class HabitRepository(private val dao: HabitDao) {
         combine(dao.observeHabits(), dao.observeAllEntries(), today) { habits, entries, day ->
             val byHabit = entries.groupBy { it.habitId }
             habits.map { habit ->
-                val outcomes = byHabit[habit.id].orEmpty().associate { it.date to it.outcome }
+                val entriesOfHabit = byHabit[habit.id].orEmpty()
+                val quantity = habit.type == HabitType.QUANTITY
+                // An amount is turned into yes / no here, so everything downstream (streaks, review, score) is unchanged.
+                val outcomes = if (quantity) {
+                    entriesOfHabit.mapNotNull { e ->
+                        QuantityRules.effective(habit.mode, habit.target, e.value?.toInt(), e.outcome, e.date, day)?.let { e.date to it }
+                    }.toMap()
+                } else {
+                    entriesOfHabit.associate { it.date to it.outcome }
+                }
+                val values = if (quantity) entriesOfHabit.mapNotNull { e -> e.value?.let { e.date to it.toInt() } }.toMap() else emptyMap()
                 // An achieved habit is frozen at the day it was archived.
                 val asOf = habit.archivedAt ?: day
                 HabitWithStats(
@@ -32,6 +49,8 @@ class HabitRepository(private val dao: HabitDao) {
                     todayOutcome = outcomes[day],
                     stats = StreakCalculator.calculate(habit.createdAt, outcomes, asOf),
                     outcomes = outcomes,
+                    values = values,
+                    todayValue = values[day] ?: 0,
                 )
             }
         }
@@ -55,17 +74,55 @@ class HabitRepository(private val dao: HabitDao) {
 
     suspend fun reminderHabits(): List<Habit> = dao.getReminderHabits()
 
-    suspend fun hasAnswer(habitId: Long, date: LocalDate): Boolean = dao.getEntry(habitId, date) != null
+    /** Whether the day is answered. For a quantity habit an amount that has not decided the day yet is not an answer. */
+    suspend fun hasAnswer(habitId: Long, date: LocalDate): Boolean {
+        val entry = dao.getEntry(habitId, date) ?: return false
+        val habit = dao.getHabit(habitId) ?: return true
+        if (habit.type != HabitType.QUANTITY) return true
+        return QuantityRules.effective(habit.mode, habit.target, entry.value?.toInt(), entry.outcome, date, date) != null
+    }
 
-    suspend fun addHabit(name: String, question: String, mode: HabitMode, colorIndex: Int, today: LocalDate): Long =
+    suspend fun addHabit(name: String, question: String, mode: HabitMode, colorIndex: Int, spec: AmountSpec, today: LocalDate): Long =
         dao.insertHabit(
-            Habit(name = name.trim(), question = question.trim(), mode = mode, colorIndex = colorIndex, createdAt = today),
+            Habit(
+                name = name.trim(), question = question.trim(), mode = mode, colorIndex = colorIndex, createdAt = today,
+                type = spec.type, target = spec.target.coerceAtLeast(1), unit = spec.unit.trim(),
+            ),
         )
 
     /** Records an answer for [date]; passing null clears it back to "unanswered". */
     suspend fun setOutcome(habitId: Long, date: LocalDate, outcome: Outcome?) {
-        if (outcome == null) dao.deleteEntry(habitId, date)
-        else dao.upsertEntry(HabitEntry(habitId = habitId, date = date, outcome = outcome))
+        if (outcome == null) {
+            dao.deleteEntry(habitId, date)
+            return
+        }
+        val habit = dao.getHabit(habitId)
+        if (habit?.type == HabitType.QUANTITY) {
+            // A plain yes or no on a quantity habit is stored as the amount that stands for it.
+            setAmount(habitId, date, QuantityRules.amountFor(habit.mode, habit.target, outcome))
+        } else {
+            dao.upsertEntry(HabitEntry(habitId = habitId, date = date, outcome = outcome))
+        }
+    }
+
+    /** The amount logged on [date] (0 when nothing is logged). */
+    suspend fun amountOn(habitId: Long, date: LocalDate): Int = dao.getEntry(habitId, date)?.value?.toInt() ?: 0
+
+    /** Records the amount for [date] of a quantity habit; null clears the day back to unanswered. */
+    suspend fun setAmount(habitId: Long, date: LocalDate, amount: Int?) {
+        if (amount == null) {
+            dao.deleteEntry(habitId, date)
+            return
+        }
+        val habit = dao.getHabit(habitId) ?: return
+        val met = when (habit.mode) {
+            HabitMode.DO -> amount >= habit.target
+            HabitMode.AVOID -> amount <= habit.target
+        }
+        // The stored outcome is only a fallback (see QuantityRules.effective); the amount decides.
+        dao.upsertEntry(
+            HabitEntry(habitId = habitId, date = date, outcome = if (met) Outcome.SUCCESS else Outcome.FAILURE, value = amount.coerceAtLeast(0).toDouble()),
+        )
     }
 
     /** Returns the updated habit so the caller can reschedule its alarm, or null if it is gone. */
@@ -80,10 +137,13 @@ class HabitRepository(private val dao: HabitDao) {
         ).also { dao.updateHabit(it) }
     }
 
-    /** Name, question, type and colour. Answers are neutral outcomes, so changing the type needs no data change. */
-    suspend fun updateDetails(habitId: Long, name: String, question: String, mode: HabitMode, colorIndex: Int): Habit? {
+    /** Name, question, mode, colour and the amount settings. Answers and amounts are kept, so changing the type loses nothing. */
+    suspend fun updateDetails(habitId: Long, name: String, question: String, mode: HabitMode, colorIndex: Int, spec: AmountSpec): Habit? {
         val habit = dao.getHabit(habitId) ?: return null
-        return habit.copy(name = name.trim(), question = question.trim(), mode = mode, colorIndex = colorIndex)
+        return habit.copy(
+            name = name.trim(), question = question.trim(), mode = mode, colorIndex = colorIndex,
+            type = spec.type, target = spec.target.coerceAtLeast(1), unit = spec.unit.trim(),
+        )
             .also { dao.updateHabit(it) }
     }
 
@@ -102,3 +162,5 @@ class HabitRepository(private val dao: HabitDao) {
 
     suspend fun deleteHabit(habitId: Long) = dao.deleteHabit(habitId)
 }
+
+

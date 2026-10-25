@@ -1,4 +1,4 @@
-package com.example.epeps_live.habits.ui
+﻿package com.example.epeps_live.habits.ui
 
 import android.Manifest
 import android.app.TimePickerDialog
@@ -45,7 +45,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.epeps_live.habits.data.AmountSpec
 import com.example.epeps_live.habits.data.Habit
+import com.example.epeps_live.habits.data.HabitType
 import com.example.epeps_live.habits.data.HabitMode
 import com.example.epeps_live.habits.data.HabitWithStats
 import com.example.epeps_live.habits.data.Outcome
@@ -69,7 +71,8 @@ fun HabitDetailScreen(
     onBack: () -> Unit,
     onSetReminder: (ReminderSettings) -> Unit,
     onSetOutcome: (LocalDate, Outcome?) -> Unit,
-    onEdit: (name: String, question: String, mode: HabitMode, colorIndex: Int) -> Unit,
+    onEdit: (name: String, question: String, mode: HabitMode, colorIndex: Int, spec: AmountSpec) -> Unit,
+    onSetAmount: (LocalDate, Int?) -> Unit,
     onTestNotification: () -> Unit,
     onSetArchived: (Boolean) -> Unit,
     onDelete: () -> Unit,
@@ -99,6 +102,14 @@ fun HabitDetailScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(habit.question, style = MaterialTheme.typography.bodyLarge)
+            if (habit.type == HabitType.QUANTITY) {
+                val unit = if (habit.unit.isBlank()) "" else " ${habit.unit}"
+                Text(
+                    (if (habit.mode == HabitMode.AVOID) "At most ${habit.target}$unit a day" else "At least ${habit.target}$unit a day"),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
 
             if (habit.archived) {
                 Text(
@@ -128,7 +139,7 @@ fun HabitDetailScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Tap a day to change its answer.", style = MaterialTheme.typography.bodySmall)
-                    HabitCalendar(habit, item.outcomes, onSetOutcome)
+                    HabitCalendar(habit, item.outcomes, onSetOutcome, item.values, onSetAmount)
                 }
             }
 
@@ -167,9 +178,12 @@ fun HabitDetailScreen(
                 initialQuestion = habit.question,
                 initialMode = habit.mode,
                 initialColor = habit.colorIndex,
+                initialType = habit.type,
+                initialTarget = habit.target,
+                initialUnit = habit.unit,
                 onDismiss = { showEdit = false },
-                onConfirm = { name, question, mode, color ->
-                    onEdit(name, question, mode, color)
+                onConfirm = { name, question, mode, color, spec ->
+                    onEdit(name, question, mode, color, spec)
                     showEdit = false
                 },
             )
@@ -342,3 +356,4 @@ private fun StatRow(label: String, value: String) {
         Text(value, style = MaterialTheme.typography.titleSmall)
     }
 }
+

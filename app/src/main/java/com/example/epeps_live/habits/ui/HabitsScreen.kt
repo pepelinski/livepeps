@@ -51,7 +51,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.epeps_live.habits.data.AmountSpec
 import com.example.epeps_live.habits.data.HabitMode
+import com.example.epeps_live.habits.data.HabitType
+import com.example.epeps_live.habits.domain.QuantityRules
+import com.example.epeps_live.ui.NumberDialog
+import androidx.compose.material3.LinearProgressIndicator
 import com.example.epeps_live.habits.data.HabitWithStats
 import com.example.epeps_live.habits.data.Outcome
 
@@ -108,6 +113,8 @@ fun HabitsScreen(
                             item,
                             onOpen = { onOpenHabit(item.habit.id) },
                             onAnswer = { yes -> viewModel.answer(item, yes) },
+                            onChangeAmount = { delta -> viewModel.changeAmount(item, delta) },
+                            onSetAmount = { amount -> viewModel.setTodayAmount(item, amount) },
                         )
                     }
                 }
@@ -143,8 +150,8 @@ fun HabitsScreen(
             title = "New habit",
             confirmLabel = "Add",
             onDismiss = { showAdd = false },
-            onConfirm = { name, question, mode, color ->
-                viewModel.addHabit(name, question, mode, color)
+            onConfirm = { name, question, mode, color, spec ->
+                viewModel.addHabit(name, question, mode, color, spec)
                 showAdd = false
             },
         )
@@ -174,7 +181,13 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
-private fun HabitCard(item: HabitWithStats, onOpen: () -> Unit, onAnswer: (Boolean) -> Unit) {
+private fun HabitCard(
+    item: HabitWithStats,
+    onOpen: () -> Unit,
+    onAnswer: (Boolean) -> Unit,
+    onChangeAmount: (Int) -> Unit,
+    onSetAmount: (Int) -> Unit,
+) {
     val habit = item.habit
     val stats = item.stats
     // Yes is always a successful day.
@@ -202,12 +215,61 @@ private fun HabitCard(item: HabitWithStats, onOpen: () -> Unit, onAnswer: (Boole
                     color = MaterialTheme.colorScheme.primary,
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AnswerButton("Yes", selected = answeredYes == true) { onAnswer(true) }
-                    AnswerButton("No", selected = answeredYes == false) { onAnswer(false) }
+                if (habit.type == HabitType.QUANTITY) {
+                    AmountControls(item, onChangeAmount, onSetAmount)
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AnswerButton("Yes", selected = answeredYes == true) { onAnswer(true) }
+                        AnswerButton("No", selected = answeredYes == false) { onAnswer(false) }
+                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * A quantity habit's card controls: minus, the day's amount against the target (tap it to type an exact amount) and
+ * plus, over a thin progress bar. The amount turns green once an "at least" target is reached and red once an "at most"
+ * limit is passed.
+ */
+@Composable
+private fun AmountControls(item: HabitWithStats, onChange: (Int) -> Unit, onSet: (Int) -> Unit) {
+    val habit = item.habit
+    val amount = item.todayValue
+    var typing by remember { mutableStateOf(false) }
+    val reached = QuantityRules.decided(habit.mode, habit.target, amount)
+    val color = when {
+        !reached -> MaterialTheme.colorScheme.onSurface
+        habit.mode == HabitMode.DO -> yesColor
+        else -> noColor
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = { onChange(-1) }, enabled = amount > 0) { Text("-") }
+            Text(
+                QuantityRules.progressText(habit.mode, habit.target, habit.unit, amount),
+                style = MaterialTheme.typography.titleMedium,
+                color = color,
+                modifier = Modifier.clickable { typing = true }.padding(8.dp),
+            )
+            Button(onClick = { onChange(1) }) { Text("+") }
+        }
+        LinearProgressIndicator(
+            progress = { (amount / habit.target.toFloat()).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+            color = color,
+        )
+    }
+    if (typing) {
+        NumberDialog(
+            title = habit.name,
+            initial = amount,
+            range = 0..9999,
+            suffix = habit.unit.ifBlank { "" },
+            onDismiss = { typing = false },
+            onConfirm = { onSet(it); typing = false },
+        )
     }
 }
 
@@ -223,17 +285,25 @@ fun HabitFormDialog(
     title: String,
     confirmLabel: String,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, question: String, mode: HabitMode, colorIndex: Int) -> Unit,
+    onConfirm: (name: String, question: String, mode: HabitMode, colorIndex: Int, spec: AmountSpec) -> Unit,
     initialName: String = "",
     initialQuestion: String = "",
     initialMode: HabitMode = HabitMode.DO,
     initialColor: Int = ColorPalette.NONE,
+    initialType: HabitType = HabitType.YES_NO,
+    initialTarget: Int = 1,
+    initialUnit: String = "",
 ) {
     var name by remember { mutableStateOf(initialName) }
     var question by remember { mutableStateOf(initialQuestion) }
     var mode by remember { mutableStateOf(initialMode) }
     var color by remember { mutableStateOf(initialColor) }
     var pickingColor by remember { mutableStateOf(false) }
+    var type by remember { mutableStateOf(initialType) }
+    var targetText by remember { mutableStateOf(initialTarget.toString()) }
+    var unit by remember { mutableStateOf(initialUnit) }
+    val target = targetText.toIntOrNull() ?: 0
+    val amountType = type == HabitType.QUANTITY
 
     if (pickingColor) {
         ColorPickerDialog(
@@ -255,8 +325,22 @@ fun HabitFormDialog(
                     label = { Text("Question (optional)") },
                     placeholder = { Text("e.g. Did you take a cold shower?") },
                 )
-                ModeOption("Do it (yes = I did it)", mode == HabitMode.DO) { mode = HabitMode.DO }
-                ModeOption("Avoid it (yes = I avoided it)", mode == HabitMode.AVOID) { mode = HabitMode.AVOID }
+                ModeOption("A yes / no question", !amountType) { type = HabitType.YES_NO }
+                ModeOption("An amount per day (e.g. glasses of water)", amountType) { type = HabitType.QUANTITY }
+                if (amountType) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            targetText, { targetText = it.filter(Char::isDigit).take(4) },
+                            label = { Text("Target") }, singleLine = true, modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            unit, { unit = it },
+                            label = { Text("Unit") }, placeholder = { Text("glasses") }, singleLine = true, modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                ModeOption(if (amountType) "At least the target (do it)" else "Do it (yes = I did it)", mode == HabitMode.DO) { mode = HabitMode.DO }
+                ModeOption(if (amountType) "At most the target (avoid it)" else "Avoid it (yes = I avoided it)", mode == HabitMode.AVOID) { mode = HabitMode.AVOID }
                 Row(
                     Modifier.fillMaxWidth().clickable { pickingColor = true }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -268,7 +352,10 @@ fun HabitFormDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name, question, mode, color) }, enabled = name.isNotBlank()) { Text(confirmLabel) }
+            TextButton(
+                onClick = { onConfirm(name, question, mode, color, AmountSpec(type, target.coerceAtLeast(1), unit)) },
+                enabled = name.isNotBlank() && (!amountType || target >= 1),
+            ) { Text(confirmLabel) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
@@ -284,5 +371,6 @@ private fun ModeOption(label: String, selected: Boolean, onSelect: () -> Unit) {
         Text(label, Modifier.padding(start = 8.dp))
     }
 }
+
 
 
