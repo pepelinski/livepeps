@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 // One tab per function; switching keeps each tab's own back stack.
-                val sportScreens = setOf("routines", "gambler", "jumprope", "exercises")
+                val sportScreens = setOf("routines", "gambler", "jumprope", "exercises", "log")
                 val goToTab: (String) -> Unit = { route ->
                     val here = nav.currentDestination?.route
                     if (route == "sport" && here != null && here in sportScreens) {
@@ -206,7 +206,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     composable("sport") {
-                        SportScreen(viewModel(), onSelectTab = goToTab, onOpen = { nav.navigate(it) })
+                        SportScreen(onSelectTab = goToTab, onOpen = { nav.navigate(it) })
                     }
                     composable("routines") {
                         val routinesViewModel: RoutinesViewModel = viewModel()
@@ -255,6 +255,9 @@ class MainActivity : ComponentActivity() {
                             onStarted = { nav.navigate("timer/run") { launchSingleTop = true } },
                         )
                     }
+                    composable("log") {
+                        com.example.epeps_live.sport.ui.SportLogScreen(viewModel(), onSelectTab = goToTab, onBack = { nav.popBackStack() })
+                    }
                     composable("exercises") {
                         val exercisesViewModel: ExercisesViewModel = viewModel()
                         ExercisesScreen(exercisesViewModel, onSelectTab = goToTab, onBack = { nav.popBackStack() })
@@ -287,5 +290,6 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_DESTINATION = "destination"
     }
 }
+
 
 

@@ -169,7 +169,7 @@ shows "due in 30 h" under 72 hours, has reminders, and sits on the widget). What
 
 ## Navigation (implemented)
 - A bottom bar (`ui/MainBottomBar.kt`) with four tabs: **Habits**, **Timer**, **Sport**, **Tasks**. The **Sport** tab
-  opens a menu (`sport/ui/SportScreen`, three cards) leading to **Routines**, **Gambler** and **Exercises**; each of
+  opens a menu (`sport/ui/SportScreen`, five cards) leading to **Routines**, **Gambler**, **Jump rope**, **Exercises** and **Log**; each of
   those has a Back button to the menu and keeps the Sport tab highlighted. Tapping the Sport tab while inside one of
   them returns to the menu (handled in `MainActivity.goToTab`). The interval timer keeps its own tab. One slot is left
   (the bar holds five at most). A new function adds an item to the bar and a route in `MainActivity`.
@@ -404,7 +404,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
   "Jump rope" / "Interval timer"), `reps`, `seconds`, `routine` (the routine's name) and `session` (lines of one routine run
   share it). Logged when an interval timer or jump rope workout runs to its end (not when stopped; `TimerService`), when a
   routine is stepped through to Finish (one line per exercise, `WorkoutRepository.logRoutine`) and when a gambler result is
-  marked **Did it**. It is shown at the bottom of the **Sport tab**, under the menu tiles: **Recent** (newest first: exercise,
+  marked **Did it**. It has its own tile on the **Sport menu** (**Log**, route `log`, `SportLogScreen`) with two views: **Recent** (newest first: exercise,
   date, routine, reps or time; 30 lines, "Show all") and **Per exercise** (times done, total reps and time, most done first),
   both ending in a **Total** card (sessions, reps, time). Old lines logged before v18 have the routine's name as the exercise.
 - **Score screen** keeps only the summaries: `SportScoreSource` has **Sessions** (All sport / Interval timer / Jump rope /
@@ -432,6 +432,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 
