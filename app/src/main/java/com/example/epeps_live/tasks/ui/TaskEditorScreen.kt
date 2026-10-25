@@ -374,6 +374,26 @@ private fun ReminderCard(task: Task, onChange: (Task) -> Unit, onTest: () -> Uni
                         )
                     }
                 }
+                Text("And counting in hours", style = MaterialTheme.typography.bodyLarge)
+                val hourSteps = TaskReminders.parse(task.reminderHours)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TaskReminders.HOUR_CHOICES.forEach { hours ->
+                        val selected = hours in hourSteps
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                val next = if (selected) hourSteps - hours else hourSteps + hours
+                                onChange(task.copy(reminderHours = TaskReminders.format(next)))
+                            },
+                            label = { Text(TaskReminders.hourLabel(hours)) },
+                        )
+                    }
+                }
+                Text(
+                    "Hour steps arrive at the exact moment, not at the time above.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 TextButton(onClick = onTest) { Text("Send test notification") }
             }
         }

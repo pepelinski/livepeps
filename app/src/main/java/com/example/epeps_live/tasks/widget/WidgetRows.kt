@@ -1,4 +1,4 @@
-package com.example.epeps_live.tasks.widget
+﻿package com.example.epeps_live.tasks.widget
 
 import com.example.epeps_live.tasks.data.Task
 import com.example.epeps_live.tasks.domain.TaskSchedule
@@ -7,7 +7,7 @@ import com.example.epeps_live.tasks.domain.Urgency
 import java.time.LocalDateTime
 
 /** One line of the home-screen widget. */
-data class WidgetRow(val taskId: Long, val name: String, val status: String, val urgency: Urgency)
+data class WidgetRow(val taskId: Long, val name: String, val status: String, val urgency: Urgency, val colorIndex: Int = -1)
 
 /** What the widget shows: the first rows, and how many more tasks there are. */
 data class WidgetContent(val rows: List<WidgetRow>, val more: Int)
@@ -31,8 +31,10 @@ object WidgetRows {
                 name = it.name.ifBlank { "Task" },
                 status = TaskText.due(due, now),
                 urgency = TaskText.urgency(due, now),
+                colorIndex = it.colorIndex,
             )
         }
         return WidgetContent(rows, more = (sorted.size - rows.size).coerceAtLeast(0))
     }
 }
+

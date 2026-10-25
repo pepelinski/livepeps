@@ -1,4 +1,4 @@
-package com.example.epeps_live.tasks.widget
+﻿package com.example.epeps_live.tasks.widget
 
 import android.content.Context
 import android.content.Intent
@@ -119,8 +119,11 @@ private fun WidgetBody(content: WidgetContent) {
                 Urgency.SOON -> ColorProvider(day = UrgencyPalette.amberLight, night = UrgencyPalette.amberDark)
                 Urgency.LATER -> ColorProvider(day = UrgencyPalette.greenLight, night = UrgencyPalette.greenDark)
             }
+            // A task with a personal colour gets a soft tint behind its row, like its card in the app.
+            val tint = com.example.epeps_live.ui.ColorPalette.color(row.colorIndex)?.copy(alpha = 0.28f)
             Row(
-                modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp),
+                modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp)
+                    .let { if (tint != null) it.background(tint).cornerRadius(10.dp) else it },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The coloured bar: the state of the task at a glance.
@@ -157,3 +160,4 @@ private fun WidgetBody(content: WidgetContent) {
         }
     }
 }
+

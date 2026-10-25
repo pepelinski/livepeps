@@ -81,6 +81,46 @@ class TaskRemindersTest {
         assertEquals("18:30, 3 days before, 1 week before", TaskReminders.summary(task("7,3", minutes = 18 * 60 + 30)))
     }
 
+    private fun hourTask(hours: String, offsets: String = "") =
+        Task(name = "t", dueDate = due, dueMinutes = 18 * 60, reminderEnabled = true, reminderOffsets = offsets, reminderHours = hours)
+
+    @Test
+    fun hourSteps_countBackFromTheDueMoment() {
+        // due Oct 31 18:00: 24 h before = Oct 30 18:00, 6 h before = 12:00 on the day, 0 = 18:00
+        val t = hourTask("24,6,0")
+        assertEquals(at(30, 18), TaskReminders.next(at(29, 8), t))
+        assertEquals(at(31, 12), TaskReminders.next(at(30, 19), t))
+        assertEquals(at(31, 18), TaskReminders.next(at(31, 13), t))
+        assertNull(TaskReminders.next(at(31, 19), t))
+    }
+
+    @Test
+    fun hourSteps_mixWithDaySteps() {
+        val t = hourTask("6", offsets = "0") // day step at 09:00 on the day, hour step at 12:00
+        assertEquals(at(31, 9), TaskReminders.next(at(30, 12), t))
+        assertEquals(at(31, 12), TaskReminders.next(at(31, 10), t))
+    }
+
+    @Test
+    fun shouldNotify_forAnHourStepJustPassed_butNotForAnUnrelatedMoment() {
+        val t = hourTask("6")
+        assertEquals(true, TaskReminders.shouldNotify(LocalDateTime.of(2026, 10, 31, 12, 2), t))
+        assertEquals(false, TaskReminders.shouldNotify(LocalDateTime.of(2026, 10, 31, 14, 0), t))
+        assertEquals(false, TaskReminders.shouldNotify(at(30, 12), t))
+    }
+
+    @Test
+    fun shouldNotify_stillHonoursDaySteps() {
+        assertEquals(true, TaskReminders.shouldNotify(at(31, 9), task("0")))
+        assertEquals(false, TaskReminders.shouldNotify(at(29, 9), task("0")))
+    }
+
+    @Test
+    fun summary_mentionsHourSteps() {
+        assertEquals("24 hours before, 6 hours before", TaskReminders.summary(hourTask("6,24")))
+        assertEquals("09:00, on the day; 1 hour before", TaskReminders.summary(hourTask("1", offsets = "0")))
+    }
+
     @Test
     fun labels() {
         assertEquals("On the day", TaskReminders.label(0))

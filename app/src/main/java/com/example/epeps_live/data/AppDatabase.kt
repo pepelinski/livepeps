@@ -1,4 +1,4 @@
-package com.example.epeps_live.data
+﻿package com.example.epeps_live.data
 
 import android.content.Context
 import androidx.room.AutoMigration
@@ -45,7 +45,7 @@ import java.time.LocalDate
         Task::class, CategoryColor::class,
         Goal::class, GoalCompletion::class,
     ],
-    version = 15,
+    version = 16,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
         AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
@@ -62,6 +62,7 @@ import java.time.LocalDate
         AutoMigration(from = 12, to = 13), // habits.colorIndex, new table category_colors
         AutoMigration(from = 13, to = 14), // tasks.colorIndex
         AutoMigration(from = 14, to = 15), // new tables goals, goal_completions
+        AutoMigration(from = 15, to = 16), // tasks.reminderHours
     ],
     exportSchema = true,
 )
@@ -104,3 +105,4 @@ class Converters {
     @TypeConverter
     fun toEpochDay(date: LocalDate?): Long? = date?.toEpochDay()
 }
+

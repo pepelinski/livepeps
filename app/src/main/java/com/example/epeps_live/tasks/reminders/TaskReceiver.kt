@@ -1,4 +1,4 @@
-package com.example.epeps_live.tasks.reminders
+﻿package com.example.epeps_live.tasks.reminders
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -38,10 +38,7 @@ class TaskReceiver : BroadcastReceiver() {
                         val task = repository.get(taskId) ?: return@launch
                         if (!task.reminderEnabled) return@launch
                         val now = LocalDateTime.now()
-                        val days = TaskText.daysUntil(task.dueDate, now.toLocalDate())
-                        if (days >= 0 && days.toInt() in TaskReminders.parse(task.reminderOffsets)) {
-                            TaskNotifications.show(app, task, now)
-                        }
+                        if (TaskReminders.shouldNotify(now, task)) TaskNotifications.show(app, task, now)
                         scheduler.schedule(task)
                     }
                     ACTION_DONE -> {
@@ -64,3 +61,4 @@ class TaskReceiver : BroadcastReceiver() {
         const val EXTRA_TASK_ID = "task_id"
     }
 }
+

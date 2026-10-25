@@ -1,4 +1,4 @@
-package com.example.epeps_live.tasks.data
+﻿package com.example.epeps_live.tasks.data
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
@@ -50,4 +50,7 @@ data class Task(
     @ColumnInfo(defaultValue = "540") val reminderMinutes: Int = 9 * 60,
     /** Days before the due date that a reminder is sent, comma separated: "0,1" = on the day and the day before. */
     @ColumnInfo(defaultValue = "'0,1'") val reminderOffsets: String = "0,1",
+    /** Hours before the due moment that a reminder is sent, comma separated: "24,6,0" (0 = when it is due). */
+    @ColumnInfo(defaultValue = "''") val reminderHours: String = "",
 )
+
