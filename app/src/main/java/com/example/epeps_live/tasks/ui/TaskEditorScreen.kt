@@ -47,6 +47,9 @@ import com.example.epeps_live.tasks.data.TaskKind
 import com.example.epeps_live.habits.ui.SwitchRow
 import com.example.epeps_live.tasks.domain.TaskReminders
 import com.example.epeps_live.tasks.domain.TaskText
+import com.example.epeps_live.ui.ColorDot
+import com.example.epeps_live.ui.ColorPickerDialog
+import com.example.epeps_live.ui.tintedCardColors
 import com.example.epeps_live.ui.DayCircles
 import com.example.epeps_live.ui.NumberDialog
 import com.example.epeps_live.ui.StepperRow
@@ -99,6 +102,26 @@ fun TaskEditorScreen(taskId: Long, viewModel: TasksViewModel, onBack: () -> Unit
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            var pickingColor by remember { mutableStateOf(false) }
+            Card(Modifier.fillMaxWidth(), colors = tintedCardColors(t.colorIndex)) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { pickingColor = true }.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ColorDot(t.colorIndex)
+                    Text("Colour", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            if (pickingColor) {
+                ColorPickerDialog(
+                    title = "Colour of this task",
+                    selected = t.colorIndex,
+                    onPick = { viewModel.save(t.copy(colorIndex = it)); pickingColor = false },
+                    onDismiss = { pickingColor = false },
+                )
+            }
 
             ScheduleCard(t, onChange = viewModel::saveSchedule, onEdit = { editing = it })
             DueCard(t, now, viewModel)

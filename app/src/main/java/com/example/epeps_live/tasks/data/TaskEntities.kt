@@ -43,6 +43,8 @@ data class Task(
     val lastDone: LocalDate? = null,
     /** Whether the task is listed on the home-screen widget. */
     @ColumnInfo(defaultValue = "1") val showInWidget: Boolean = true,
+    /** Palette index of the task's own colour (-1 = none). */
+    @ColumnInfo(defaultValue = "-1") val colorIndex: Int = -1,
     @ColumnInfo(defaultValue = "0") val reminderEnabled: Boolean = false,
     /** Minutes after midnight the reminders are sent at. */
     @ColumnInfo(defaultValue = "540") val reminderMinutes: Int = 9 * 60,

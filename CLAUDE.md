@@ -1,4 +1,4 @@
-# Epeps Live
+﻿# Epeps Live
 
 Personal Android app. Runs fully locally on the owner's own devices (Pixel 8a, Android 17). Never published
 to a store. **No internet permission, no network code, no analytics.** Backup/export is a later concern.
@@ -176,7 +176,7 @@ shows "due in 30 h" under 72 hours, has reminders, and sits on the widget). What
   used by both screens: a coloured bar on the left edge, a colour dot you tap to pick the colour, the name with its
   count, and Show / Hide. The routine editor has "Colour of this category"; the gambler's result and the exercise
   picker show the category's colour dot.
-- **Tasks keep their state colours** (green / amber / red) and have no personal colour, so the two do not compete.
+- **Tasks** also have a personal colour (`tasks.colorIndex`, database v14, set in the task editor): it tints the whole card and\n  the reminder notification accent, while the bar and status text keep the green / amber / red state, so the two do not compete.\n  The widget does not use the personal colour.
 
 ## Function 3: Recurring tasks (implemented 2026-10-25, package `tasks`)
 Chores, bills and other things that fall due on a repeating schedule. Decisions made with the owner: both fixed and
@@ -353,7 +353,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 13 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 14 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
     spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`, 11 to 12 added `tasks.dueMinutes` and `tasks.showInWidget`, 12 to 13 added `habits.colorIndex` and `category_colors`).
@@ -401,3 +401,4 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+

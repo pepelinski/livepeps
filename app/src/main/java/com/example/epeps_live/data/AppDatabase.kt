@@ -41,7 +41,7 @@ import java.time.LocalDate
         Routine::class, RoutineStep::class,
         Task::class, CategoryColor::class,
     ],
-    version = 13,
+    version = 14,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
         AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
@@ -56,6 +56,7 @@ import java.time.LocalDate
         AutoMigration(from = 10, to = 11), // new table tasks
         AutoMigration(from = 11, to = 12), // tasks.dueMinutes, tasks.showInWidget
         AutoMigration(from = 12, to = 13), // habits.colorIndex, new table category_colors
+        AutoMigration(from = 13, to = 14), // tasks.colorIndex
     ],
     exportSchema = true,
 )

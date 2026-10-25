@@ -38,6 +38,7 @@ import com.example.epeps_live.tasks.domain.TaskSchedule
 import com.example.epeps_live.tasks.domain.TaskText
 import com.example.epeps_live.tasks.domain.Urgency
 import com.example.epeps_live.ui.MainBottomBar
+import com.example.epeps_live.ui.tintedCardColors
 import java.time.LocalDateTime
 
 /**
@@ -85,7 +86,7 @@ private fun TaskCard(task: Task, now: LocalDateTime, onOpen: () -> Unit, onDone:
     val urgency = TaskText.urgency(dueAt, now)
     val color = urgencyColor(urgency)
 
-    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth(), colors = tintedCardColors(task.colorIndex)) {
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

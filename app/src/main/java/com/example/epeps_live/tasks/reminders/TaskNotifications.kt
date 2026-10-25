@@ -46,6 +46,7 @@ object TaskNotifications {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_habit)
+            .apply { com.example.epeps_live.ui.ColorPalette.argb(task.colorIndex)?.let(::setColor) }
             .setContentTitle(task.name.ifBlank { "Task" })
             .setContentText(TaskText.dueSentence(TaskSchedule.dueAt(task), now))
             .setContentIntent(open)
