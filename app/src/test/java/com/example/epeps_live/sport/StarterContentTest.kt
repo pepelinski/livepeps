@@ -98,9 +98,46 @@ class StarterContentTest {
     }
 
     @Test
-    fun aPhoneFromBeforeVersionsCountsAsVersionOneAndOnlyGetsTheNewPack() {
+    fun aPhoneFromBeforeVersionsCountsAsVersionOneAndOnlyGetsTheNewPacks() {
         val legacy = SportSettings(starterLoaded = true, starterVersion = 0)
-        assertEquals(listOf(2), StarterContent.pending(legacy).map { it.version })
+        assertEquals(listOf(2, 3), StarterContent.pending(legacy).map { it.version })
+    }
+
+    @Test
+    fun aPhoneThatHasPackTwoOnlyGetsTheCategoryPack() {
+        val withTwo = SportSettings(starterLoaded = true, starterVersion = 2)
+        assertEquals(listOf(3), StarterContent.pending(withTwo).map { it.version })
+    }
+
+    // ---- routine categories ----
+
+    private val routines = packs.flatMap { it.routines }
+
+    @Test
+    fun everyStarterRoutineHasACategoryOtherThanTheDefault() {
+        assertTrue(routines.all { it.category.isNotBlank() && it.category != "General" })
+        assertEquals(
+            setOf("Cardio", "Strength", "Balance", "Yoga", "Desk"),
+            routines.map { it.category }.toSet(),
+        )
+    }
+
+    @Test
+    fun routinesAreFiledUnderTheRightCategory() {
+        val byName = routines.associate { it.name to it.category }
+        assertTrue(byName.filterKeys { it.startsWith("HIIT") }.values.all { it == "Cardio" })
+        assertTrue(byName.filterKeys { it.startsWith("Morning yoga") || it.startsWith("Evening") }.values.all { it == "Yoga" })
+        assertTrue(byName.filterKeys { it.startsWith("Desk") }.values.all { it == "Desk" })
+        assertEquals("Balance", byName["Stability and balance"])
+        assertEquals("Strength", byName["Push-up builder"])
+        assertEquals("Strength", byName["Core basics"])
+    }
+
+    @Test
+    fun theCategoryPackCoversEveryRoutineAndAddsNothingElse() {
+        val pack3 = packs.first { it.version == 3 }
+        assertTrue(pack3.exercises.isEmpty() && pack3.routines.isEmpty())
+        assertEquals(routines.associate { it.name to it.category }, pack3.recategorize)
     }
 
     @Test
@@ -111,8 +148,8 @@ class StarterContentTest {
 
     @Test
     fun aFutureUpdateOnlyBringsItsOwnNewPack() {
-        val future = packs + StarterPack(version = 3, exercises = emptyList(), routines = emptyList())
-        val current = SportSettings(starterLoaded = true, starterVersion = 2)
-        assertEquals(listOf(3), StarterContent.pending(current, future).map { it.version })
+        val future = packs + StarterPack(version = 4, exercises = emptyList(), routines = emptyList())
+        val current = SportSettings(starterLoaded = true, starterVersion = 3)
+        assertEquals(listOf(4), StarterContent.pending(current, future).map { it.version })
     }
 }

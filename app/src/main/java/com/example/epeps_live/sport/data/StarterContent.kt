@@ -1,4 +1,4 @@
-package com.example.epeps_live.sport.data
+﻿package com.example.epeps_live.sport.data
 
 import com.example.epeps_live.exercises.data.Exercise
 import com.example.epeps_live.exercises.data.ExerciseKind.REPS
@@ -6,14 +6,22 @@ import com.example.epeps_live.exercises.data.ExerciseKind.TIMED
 import com.example.epeps_live.exercises.data.SportSettings
 
 /** A ready-made routine: steps are (exercise name, amount in reps or seconds). */
-data class StarterRoutine(val name: String, val steps: List<Pair<String, Int>>)
+data class StarterRoutine(val name: String, val category: String, val steps: List<Pair<String, Int>>)
 
 /**
  * One version of the built-in content. A pack is applied to a phone exactly once, the first time the app
  * runs with it, so whatever the owner deletes afterwards stays deleted. New content ships as a new pack with
  * a higher [version]; nothing is ever downloaded, it arrives with the app update.
+ *
+ * [recategorize] maps routine names to a category for routines already on the phone from an earlier pack. It
+ * only changes a routine that is still on the default category, so a category the owner chose is kept.
  */
-data class StarterPack(val version: Int, val exercises: List<Exercise>, val routines: List<StarterRoutine>)
+data class StarterPack(
+    val version: Int,
+    val exercises: List<Exercise>,
+    val routines: List<StarterRoutine>,
+    val recategorize: Map<String, String> = emptyMap(),
+)
 
 object StarterContent {
 
@@ -23,7 +31,8 @@ object StarterContent {
     private fun timed(name: String, category: String, minSeconds: Int, maxSeconds: Int, equipment: String = Exercise.NO_EQUIPMENT) =
         Exercise(name = name, category = category, kind = TIMED, minValue = minSeconds, maxValue = maxSeconds, equipment = equipment)
 
-    private fun routine(name: String, vararg steps: Pair<String, Int>) = StarterRoutine(name, steps.toList())
+    private fun routine(name: String, category: String, vararg steps: Pair<String, Int>) =
+        StarterRoutine(name, category, steps.toList())
 
     /** Pack 1: the original common bodyweight and stretch exercises. */
     private val pack1 = StarterPack(
@@ -169,30 +178,30 @@ object StarterContent {
         routines = listOf(
             // HIIT: timed moves you start yourself, so you set the rest between them
             routine(
-                "HIIT quick",
+                "HIIT quick", "Cardio",
                 "Jumping jacks" to 40, "Squat jumps" to 40, "Mountain climbers" to 40,
                 "Burpees" to 10, "High knees" to 40, "Plank" to 40,
             ),
             routine(
-                "HIIT classic",
+                "HIIT classic", "Cardio",
                 "Jumping jacks" to 45, "Squat jumps" to 40, "Push-ups" to 15, "Mountain climbers" to 45,
                 "Skater jumps" to 40, "Burpees" to 10, "High knees" to 45, "Plank shoulder taps" to 30,
                 "Bear crawl" to 30, "Flutter kicks" to 30,
             ),
             routine(
-                "HIIT low impact",
+                "HIIT low impact", "Cardio",
                 "Air squats" to 20, "Knee push-ups" to 12, "Reverse lunges" to 16, "Plank shoulder taps" to 24,
                 "Glute bridge march" to 16, "Bird dog" to 16, "Wall sit" to 40, "Side plank" to 30,
             ),
             // Morning yoga
             routine(
-                "Morning yoga, 5 min",
+                "Morning yoga, 5 min", "Yoga",
                 "Mountain pose" to 20, "Forward fold" to 30, "Cat-cow" to 40, "Downward dog" to 30,
                 "Cobra pose" to 20, "Child's pose" to 30, "Low lunge (both sides)" to 60,
                 "Sun salutation" to 3, "Standing side bend (both sides)" to 30,
             ),
             routine(
-                "Morning yoga, 10 min",
+                "Morning yoga, 10 min", "Yoga",
                 "Child's pose" to 30, "Cat-cow" to 60, "Thread the needle (both sides)" to 60, "Downward dog" to 45,
                 "Low lunge (both sides)" to 60, "Warrior II (both sides)" to 60, "Triangle pose (both sides)" to 50,
                 "Chair pose" to 30, "Sun salutation" to 5, "Forward fold" to 45, "Cobra pose" to 30,
@@ -200,12 +209,12 @@ object StarterContent {
             ),
             // Evening wind-down
             routine(
-                "Evening wind-down, short",
+                "Evening wind-down, short", "Yoga",
                 "Child's pose" to 60, "Reclined twist (both sides)" to 60, "Seated forward fold" to 60,
                 "Happy baby" to 45, "Legs up the wall" to 120, "Savasana" to 60,
             ),
             routine(
-                "Evening wind-down, long",
+                "Evening wind-down, long", "Yoga",
                 "Cat-cow" to 60, "Child's pose" to 60, "Pigeon pose" to 90, "Hip flexor stretch" to 60,
                 "Hamstring stretch" to 60, "Butterfly pose" to 60, "Seated forward fold" to 90,
                 "Reclined twist (both sides)" to 60, "Supine figure-four (both sides)" to 60, "Happy baby" to 60,
@@ -213,19 +222,19 @@ object StarterContent {
             ),
             // Desk activators
             routine(
-                "Desk reset, 2 min",
+                "Desk reset, 2 min", "Desk",
                 "Neck rolls" to 20, "Shoulder rolls" to 12, "Seated spinal twist (both sides)" to 30,
                 "Wrist flexor stretch (both arms)" to 30, "Standing calf raises" to 15, "Overhead reach and side bend" to 20,
             ),
             routine(
-                "Desk activator, 5 min",
+                "Desk activator, 5 min", "Desk",
                 "Neck side stretch (both sides)" to 40, "Chin tucks" to 12, "Scapular squeezes" to 12,
                 "Chest opener" to 30, "Seated cat-cow" to 10, "Seated figure-four (both sides)" to 60,
                 "Chair squats" to 15, "Hip flexor stretch" to 40, "Forward fold" to 30, "Wrist circles" to 12,
                 "Ankle circles" to 20, "Arm circles" to 30,
             ),
             routine(
-                "Desk stretch, 8 min",
+                "Desk stretch, 8 min", "Desk",
                 "Neck rolls" to 30, "Neck side stretch (both sides)" to 60, "Shoulder stretch" to 30, "Chest opener" to 40,
                 "Wall angels" to 12, "Seated spinal twist (both sides)" to 60, "Seated figure-four (both sides)" to 90,
                 "Hip flexor stretch" to 60, "Hamstring stretch" to 45, "Calf stretch" to 45, "Forward fold" to 45,
@@ -233,31 +242,42 @@ object StarterContent {
             ),
             // Bodyweight
             routine(
-                "Push-up builder",
+                "Push-up builder", "Strength",
                 "Knee push-ups" to 12, "Push-ups" to 12, "Wide push-ups" to 10, "Diamond push-ups" to 8,
                 "Pike push-ups" to 8, "Decline push-ups" to 8, "Tricep dips" to 12, "Plank" to 45,
             ),
             routine(
-                "Core basics",
+                "Core basics", "Strength",
                 "Plank" to 45, "Dead bug" to 14, "Bird dog" to 14, "Bicycle crunches" to 24, "Flutter kicks" to 30,
                 "Side plank" to 30, "Hollow hold" to 25, "Reverse crunch" to 12,
             ),
             routine(
-                "Stability and balance",
+                "Stability and balance", "Balance",
                 "Single-leg stand" to 45, "Tandem stance" to 45, "Single-leg deadlift" to 10, "Single-leg calf raise" to 14,
                 "Side-lying leg lift" to 14, "Clamshells" to 14, "Glute bridge march" to 16, "Single-leg glute bridge" to 10,
                 "Bear plank hold" to 30, "T-balance" to 30,
             ),
             routine(
-                "Bodyweight full body",
+                "Bodyweight full body", "Strength",
                 "Air squats" to 20, "Push-ups" to 12, "Reverse lunges" to 16, "Glute bridges" to 20, "Plank" to 40,
                 "Superman" to 12, "Inchworm" to 8, "Step-ups" to 14, "Mountain climbers" to 30,
             ),
         ),
     )
 
+    /**
+     * Pack 3 adds no exercises or routines: it files the routines pack 2 already put on existing phones under their
+     * categories (Cardio, Strength, Balance, Yoga, Desk). Fresh installs get the categories from pack 2 directly.
+     */
+    private val pack3 = StarterPack(
+        version = 3,
+        exercises = emptyList(),
+        routines = emptyList(),
+        recategorize = pack2.routines.associate { it.name to it.category },
+    )
+
     /** All packs, oldest first. Add a new pack here with a higher version to ship new content with an update. */
-    val packs: List<StarterPack> = listOf(pack1, pack2)
+    val packs: List<StarterPack> = listOf(pack1, pack2, pack3)
 
     /**
      * The packs a phone still has to receive. A phone that got the first starter list before versions existed has

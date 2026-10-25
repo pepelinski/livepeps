@@ -72,6 +72,9 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
   (nothing is downloaded) and anything the owner deletes stays deleted**: an applied pack is never applied again.
 - It only adds: an exercise or routine whose name already exists is skipped, and a routine step whose exercise was
   deleted is left out rather than bringing the exercise back (a routine with no resolvable steps is not created).
+- **Pack 3** adds nothing new: its `recategorize` map files the pack-2 routines already on existing phones under their
+  categories (`StarterRoutine.category`, applied by `RoutineDao.recategorizeIfDefault`). A pack can use `recategorize`
+  to fix up earlier content without duplicating it.
 - **To ship new content later**: add a `StarterPack` with the next version to `StarterContent.packs`. The unit test
   `StarterContentTest` checks that names are unique, ranges valid, every routine step names a real exercise within
   its range, and which packs a phone still needs.
@@ -79,7 +82,15 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
   "restore built-in content" button yet.
 
 ### Routines (implemented, package `routines`)
-- Data (database v8): `routines` (name) and `routine_steps` (routine, position 0..n-1, exercise, amount in reps or
+- **Categories** (added 2026-10-25): every routine has a free-text `category` (default "General"), edited in the routine
+  editor with chips for the usual ones (Cardio, Strength, Stretching, Balance, Yoga, Desk) plus whatever is in use
+  (`RoutineCategories`). The Routines screen groups routines into collapsed sections with a count ("Cardio (3)",
+  Show / Hide), like the exercise library; each row has Start, tap the row to edit.
+- Built-in routines are filed as: HIIT x3 = Cardio; Push-up builder, Core basics, Bodyweight full body = Strength;
+  Stability and balance = Balance; Morning yoga x2 and Evening wind-down x2 = Yoga; Desk x3 = Desk. Content pack 3
+  files the routines already on existing phones, and only if they are still on "General" (a category the owner chose
+  is never overwritten).
+- Data (database v8, plus `category` in v10): `routines` (name, category) and `routine_steps` (routine, position 0..n-1, exercise, amount in reps or
   seconds, following the exercise's kind). Deleting a routine removes its steps; deleting an exercise from the
   library removes it from every routine (the exercise delete dialog says so).
 - The same exercise may appear several times in a routine. A new step starts at the middle of the exercise's range
@@ -285,10 +296,10 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 9 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 10 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
-    spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`).
+    spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`).
     Exported schemas are in `app/schemas` and must be committed with every schema change. New non-null columns
     need `@ColumnInfo(defaultValue = ...)` for auto-migration.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`

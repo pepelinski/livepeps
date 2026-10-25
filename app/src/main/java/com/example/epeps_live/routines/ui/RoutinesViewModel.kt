@@ -48,6 +48,10 @@ class RoutinesViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { routines.rename(id, name) }
     }
 
+    fun setCategory(id: Long, category: String) {
+        viewModelScope.launch { routines.setCategory(id, category) }
+    }
+
     fun delete(id: Long) {
         viewModelScope.launch { routines.delete(id) }
     }

@@ -21,6 +21,13 @@ abstract class RoutineDao {
     @Query("SELECT * FROM routines")
     abstract suspend fun getRoutines(): List<Routine>
 
+    @Query("UPDATE routines SET category = :category WHERE id = :id")
+    abstract suspend fun setCategory(id: Long, category: String)
+
+    /** Files a built-in routine under its category, but only if the owner has not chosen one themselves. */
+    @Query("UPDATE routines SET category = :category WHERE lower(name) = lower(:name) AND category = :default")
+    abstract suspend fun recategorizeIfDefault(name: String, category: String, default: String = Routine.DEFAULT_CATEGORY)
+
     @Query(
         "SELECT s.position AS position, s.exerciseId AS exerciseId, s.amount AS amount, e.name AS name, e.kind AS kind " +
             "FROM routine_steps s INNER JOIN exercises e ON e.id = s.exerciseId " +

@@ -38,9 +38,12 @@ class StarterContentLoader(private val database: AppDatabase) {
             if (starter.name.lowercase() in routineNames) continue
             val resolved = starter.steps.mapNotNull { (name, amount) -> idByName[name.lowercase()]?.let { it to amount } }
             if (resolved.isEmpty()) continue
-            val routineId = routines.insertRoutine(Routine(name = starter.name))
+            val routineId = routines.insertRoutine(Routine(name = starter.name, category = starter.category))
             routines.insertSteps(resolved.mapIndexed { index, (exerciseId, amount) -> RoutineStep(routineId, index, exerciseId, amount) })
             routineNames += starter.name.lowercase()
         }
+
+        // Routines that arrived with an earlier pack and are still uncategorised get filed now.
+        for ((name, category) in pack.recategorize) routines.recategorizeIfDefault(name, category)
     }
 }

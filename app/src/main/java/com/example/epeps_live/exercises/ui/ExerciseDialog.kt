@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.epeps_live.exercises.data.Exercise
 import com.example.epeps_live.exercises.data.ExerciseKind
+import com.example.epeps_live.ui.SuggestionRow
 
 private const val DEFAULT_CATEGORY = "General"
 private val repsDefaults = 8 to 15
@@ -143,20 +144,5 @@ fun ExerciseDialog(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
         )
-    }
-}
-
-/** Existing values as tappable chips under a text field. */
-@Composable
-private fun SuggestionRow(values: List<String>, selected: String, onPick: (String) -> Unit) {
-    if (values.isEmpty()) return
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        values.forEach { value ->
-            FilterChip(
-                selected = value.equals(selected.trim(), ignoreCase = true),
-                onClick = { onPick(value) },
-                label = { Text(value) },
-            )
-        }
     }
 }

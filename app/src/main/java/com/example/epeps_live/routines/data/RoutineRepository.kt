@@ -23,6 +23,9 @@ class RoutineRepository(private val dao: RoutineDao) {
         dao.getRoutine(id)?.let { dao.updateRoutine(it.copy(name = name)) }
     }
 
+    suspend fun setCategory(id: Long, category: String) =
+        dao.setCategory(id, category.trim().ifBlank { Routine.DEFAULT_CATEGORY })
+
     suspend fun delete(id: Long) = dao.deleteRoutine(id)
 
     suspend fun addStep(routineId: Long, exercise: Exercise) = edit(routineId) {

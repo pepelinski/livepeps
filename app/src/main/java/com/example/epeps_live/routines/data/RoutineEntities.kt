@@ -1,5 +1,6 @@
 package com.example.epeps_live.routines.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -8,12 +9,20 @@ import androidx.room.PrimaryKey
 import com.example.epeps_live.exercises.data.Exercise
 import com.example.epeps_live.exercises.data.ExerciseKind
 
-/** An ordered list of exercises that is stepped through on its own screen. */
+/**
+ * An ordered list of exercises that is stepped through on its own screen. [category] is free text (Cardio,
+ * Strength, Stretching, ...) used to group routines on the Routines screen; new ones start as [DEFAULT_CATEGORY].
+ */
 @Entity(tableName = "routines")
 data class Routine(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
-)
+    @ColumnInfo(defaultValue = DEFAULT_CATEGORY) val category: String = DEFAULT_CATEGORY,
+) {
+    companion object {
+        const val DEFAULT_CATEGORY = "General"
+    }
+}
 
 /**
  * One step of a routine: a library exercise and how much of it to do ([amount] is reps or seconds, following

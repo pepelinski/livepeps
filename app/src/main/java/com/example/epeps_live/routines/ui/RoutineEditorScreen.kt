@@ -39,7 +39,9 @@ import com.example.epeps_live.exercises.data.Exercise
 import com.example.epeps_live.exercises.data.ExerciseKind
 import com.example.epeps_live.exercises.domain.ExerciseFormat
 import com.example.epeps_live.routines.data.StepRow
+import com.example.epeps_live.routines.domain.RoutineCategories
 import com.example.epeps_live.ui.NumberDialog
+import com.example.epeps_live.ui.SuggestionRow
 
 /**
  * Name, the ordered steps, and Add / Start / Delete. Tapping a step opens a short list of actions (change
@@ -56,6 +58,7 @@ fun RoutineEditorScreen(
     val routine by remember(routineId) { viewModel.routine(routineId) }.collectAsStateWithLifecycle(initialValue = null)
     val steps by remember(routineId) { viewModel.steps(routineId) }.collectAsStateWithLifecycle(initialValue = emptyList())
     val library by viewModel.library.collectAsStateWithLifecycle()
+    val summaries by viewModel.summaries.collectAsStateWithLifecycle()
     var picking by rememberSaveable { mutableStateOf(false) }
     var acting by remember { mutableStateOf<StepRow?>(null) }
     var editingAmount by remember { mutableStateOf<StepRow?>(null) }
@@ -87,6 +90,21 @@ fun RoutineEditorScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            var category by remember(r.id) { mutableStateOf(r.category) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = category,
+                    onValueChange = { category = it; viewModel.setCategory(r.id, it) },
+                    label = { Text("Category") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SuggestionRow(RoutineCategories.suggestions(summaries.orEmpty().map { it.routine.category }), category) {
+                    category = it
+                    viewModel.setCategory(r.id, it)
+                }
+            }
 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(vertical = 8.dp)) {
