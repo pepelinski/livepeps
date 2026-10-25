@@ -101,7 +101,8 @@ fun ExercisesScreen(viewModel: ExercisesViewModel, onSelectTab: (String) -> Unit
         }
         editing?.let { exercise ->
             ExerciseDialog(
-                initial = exercise, categories = categories, equipment = equipment, deleteNote = null,
+                initial = exercise, categories = categories, equipment = equipment,
+                deleteNote = "It is also removed from any routine that uses it.",
                 onSave = { viewModel.save(it); editing = null },
                 onDelete = { viewModel.delete(exercise.id); editing = null },
                 onDismiss = { editing = null },

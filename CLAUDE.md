@@ -41,7 +41,25 @@ Decisions made with the owner:
   timed ones, then next). Stretch routines work the same way. They do **not** run through the interval timer.
 - **Starter list**: 31 editable common exercises are added once on first use (never again, even if all are deleted).
 - Each function gets its own bottom-bar tab: Habits, Timer, Routines, Gambler, Exercises (five is the maximum).
-Build steps (each committed): 1 library (done), 2 routines, 3 gambler.
+Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler.
+
+### Routines (implemented, package `routines`)
+- Data (database v8): `routines` (name) and `routine_steps` (routine, position 0..n-1, exercise, amount in reps or
+  seconds, following the exercise's kind). Deleting a routine removes its steps; deleting an exercise from the
+  library removes it from every routine (the exercise delete dialog says so).
+- The same exercise may appear several times in a routine. A new step starts at the middle of the exercise's range
+  (`ExerciseAmounts.middle`).
+- Pure list edits live in `routines/domain/StepOps` (add, remove, move, set amount) and are unit tested; the
+  repository applies them under a lock so quick taps cannot overwrite each other.
+- **Routines tab**: cards with name and exercise count and a Start button; + creates one and opens its editor.
+- **Editor**: name (autosaves), the numbered steps, Add exercise, Start, Delete routine. Tapping a step opens a short
+  list: Change amount, Move up, Move down, Remove. Add exercise opens a picker of the library by category that stays
+  open so several can be added in a row.
+- **Run screen**: one exercise at a time with "Exercise 2 of 8", a progress bar, the name, the amount, and what comes
+  next. Reps exercises wait for Next. Timed ones show a countdown you start yourself (Start / Reset); it reuses the
+  interval timer's `TimerEngine` and the timer's global sound and vibration choice (`ui/ExerciseCountdown`), so the last
+  three seconds beep and the end is signalled. The screen stays on. Back / Next / Finish, and a completion screen.
+- The countdown runs only while the screen is on (not as a foreground service): routines are done looking at the phone.
 
 ### Exercise library (implemented, package `exercises`)
 - The **shared resource**: `exercises/data` (`Exercise`, `ExerciseDao`, `ExerciseRepository`, `StarterExercises`).
@@ -57,7 +75,7 @@ Build steps (each committed): 1 library (done), 2 routines, 3 gambler.
 1. Habit tracker with smart reminders (below) - **done**.
 2. Interval timer - **done** (see "Function 2" below).
 3. Sport (in progress, see "Sport side"): **exercise library** (done), then
-   - simple routines (ordered exercises, incl. stretch routines, stepped through on their own screen),
+   - simple routines (done: ordered exercises, incl. stretch routines, stepped through on their own screen),
    - workout gambler (random exercise + amount from the library, optional filters, spin again).
 4. **To do: non-daily goals and recurring tasks ("routine tool")**: e.g. run 3 times a week, or a chore that needs
    doing every week or month. See below.
@@ -227,10 +245,10 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 7 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 8 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
-    spec), 6 to 7 added `exercises` and `sport_settings`).
+    spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`).
     Exported schemas are in `app/schemas` and must be committed with every schema change. New non-null columns
     need `@ColumnInfo(defaultValue = ...)` for auto-migration.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`

@@ -24,6 +24,10 @@ import com.example.epeps_live.habits.ui.HabitsScreen
 import com.example.epeps_live.habits.ui.HabitsViewModel
 import com.example.epeps_live.habits.ui.ReviewScreen
 import com.example.epeps_live.habits.ui.SettingsScreen
+import com.example.epeps_live.routines.ui.RoutineEditorScreen
+import com.example.epeps_live.routines.ui.RoutineRunScreen
+import com.example.epeps_live.routines.ui.RoutinesScreen
+import com.example.epeps_live.routines.ui.RoutinesViewModel
 import com.example.epeps_live.score.ScoreScreen
 import com.example.epeps_live.score.ScoreViewModel
 import com.example.epeps_live.timer.ui.TimerRunScreen
@@ -127,6 +131,39 @@ class MainActivity : ComponentActivity() {
 
                     composable("timer") {
                         TimerScreen(timerViewModel, onSelectTab = goToTab, onOpenRun = openRun)
+                    }
+                    composable("routines") {
+                        val routinesViewModel: RoutinesViewModel = viewModel()
+                        RoutinesScreen(
+                            routinesViewModel,
+                            onSelectTab = goToTab,
+                            onOpenRoutine = { nav.navigate("routines/edit/$it") },
+                            onStartRoutine = { nav.navigate("routines/run/$it") },
+                        )
+                    }
+                    composable(
+                        "routines/edit/{id}",
+                        arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                    ) { entry ->
+                        val routinesViewModel: RoutinesViewModel = viewModel()
+                        val id = entry.arguments?.getLong("id") ?: -1L
+                        RoutineEditorScreen(
+                            routineId = id,
+                            viewModel = routinesViewModel,
+                            onBack = { nav.popBackStack() },
+                            onStart = { nav.navigate("routines/run/$id") },
+                        )
+                    }
+                    composable(
+                        "routines/run/{id}",
+                        arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                    ) { entry ->
+                        val routinesViewModel: RoutinesViewModel = viewModel()
+                        RoutineRunScreen(
+                            routineId = entry.arguments?.getLong("id") ?: -1L,
+                            viewModel = routinesViewModel,
+                            onBack = { nav.popBackStack() },
+                        )
                     }
                     composable("exercises") {
                         val exercisesViewModel: ExercisesViewModel = viewModel()
