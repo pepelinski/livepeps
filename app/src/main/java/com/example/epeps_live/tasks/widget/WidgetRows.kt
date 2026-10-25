@@ -1,9 +1,10 @@
 package com.example.epeps_live.tasks.widget
 
 import com.example.epeps_live.tasks.data.Task
+import com.example.epeps_live.tasks.domain.TaskSchedule
 import com.example.epeps_live.tasks.domain.TaskText
 import com.example.epeps_live.tasks.domain.Urgency
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** One line of the home-screen widget. */
 data class WidgetRow(val taskId: Long, val name: String, val status: String, val urgency: Urgency)
@@ -15,15 +16,21 @@ data class WidgetContent(val rows: List<WidgetRow>, val more: Int)
 object WidgetRows {
     const val MAX_ROWS = 5
 
-    /** Soonest due first (overdue on top), at most [maxRows] of them. */
-    fun build(tasks: List<Task>, today: LocalDate, maxRows: Int = MAX_ROWS): WidgetContent {
-        val sorted = tasks.sortedWith(compareBy<Task> { it.dueDate }.thenBy { it.name.lowercase() })
+    /**
+     * Only tasks with "show on the widget" switched on, soonest due first (overdue on top), at most [maxRows] of them.
+     * The status counts hours under 72 hours, like the rest of the app.
+     */
+    fun build(tasks: List<Task>, now: LocalDateTime, maxRows: Int = MAX_ROWS): WidgetContent {
+        val sorted = tasks
+            .filter { it.showInWidget }
+            .sortedWith(compareBy<Task> { TaskSchedule.dueAt(it) }.thenBy { it.name.lowercase() })
         val rows = sorted.take(maxRows).map {
+            val due = TaskSchedule.dueAt(it)
             WidgetRow(
                 taskId = it.id,
                 name = it.name.ifBlank { "Task" },
-                status = TaskText.due(it.dueDate, today),
-                urgency = TaskText.urgency(it.dueDate, today),
+                status = TaskText.due(due, now),
+                urgency = TaskText.urgency(due, now),
             )
         }
         return WidgetContent(rows, more = (sorted.size - rows.size).coerceAtLeast(0))

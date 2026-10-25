@@ -12,7 +12,7 @@ import com.example.epeps_live.tasks.domain.TaskText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
  * Two things for one task:
@@ -35,16 +35,16 @@ class TaskReceiver : BroadcastReceiver() {
                     ACTION_REMIND -> {
                         val task = repository.get(taskId) ?: return@launch
                         if (!task.reminderEnabled) return@launch
-                        val today = LocalDate.now()
-                        val days = TaskText.daysUntil(task.dueDate, today)
+                        val now = LocalDateTime.now()
+                        val days = TaskText.daysUntil(task.dueDate, now.toLocalDate())
                         if (days >= 0 && days.toInt() in TaskReminders.parse(task.reminderOffsets)) {
-                            TaskNotifications.show(app, task, today)
+                            TaskNotifications.show(app, task, now)
                         }
                         scheduler.schedule(task)
                     }
                     ACTION_DONE -> {
                         TaskNotifications.dismiss(app, taskId)
-                        repository.markDone(taskId, LocalDate.now())?.let(scheduler::schedule)
+                        repository.markDone(taskId, LocalDateTime.now())?.let(scheduler::schedule)
                         TasksWidget().updateAll(app)
                     }
                 }

@@ -39,7 +39,7 @@ import java.time.LocalDate
         Routine::class, RoutineStep::class,
         Task::class,
     ],
-    version = 11,
+    version = 12,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
         AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
@@ -52,6 +52,7 @@ import java.time.LocalDate
         AutoMigration(from = 8, to = 9), // sport_settings.starterVersion
         AutoMigration(from = 9, to = 10), // routines.category
         AutoMigration(from = 10, to = 11), // new table tasks
+        AutoMigration(from = 11, to = 12), // tasks.dueMinutes, tasks.showInWidget
     ],
     exportSchema = true,
 )

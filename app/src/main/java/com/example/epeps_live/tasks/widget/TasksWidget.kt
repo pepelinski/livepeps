@@ -42,7 +42,7 @@ import com.example.epeps_live.tasks.reminders.TaskNotifications
 import com.example.epeps_live.tasks.reminders.TaskReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 private val TaskIdKey = ActionParameters.Key<Long>("task_id")
 
@@ -61,7 +61,7 @@ class TasksWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext
         val tasks = withContext(Dispatchers.IO) { TaskRepository(AppDatabase.get(app).taskDao()).getAll() }
-        val content = WidgetRows.build(tasks, LocalDate.now())
+        val content = WidgetRows.build(tasks, LocalDateTime.now())
         provideContent { WidgetBody(content) }
     }
 }
@@ -76,7 +76,7 @@ class CompleteTaskAction : ActionCallback {
         val taskId = parameters[TaskIdKey] ?: return
         val app = context.applicationContext
         TaskNotifications.dismiss(app, taskId)
-        TaskRepository(AppDatabase.get(app).taskDao()).markDone(taskId, LocalDate.now())
+        TaskRepository(AppDatabase.get(app).taskDao()).markDone(taskId, LocalDateTime.now())
             ?.let { TaskReminderScheduler(app).schedule(it) }
         TasksWidget().updateAll(app)
     }

@@ -9,15 +9,16 @@ import androidx.core.app.NotificationCompat
 import com.example.epeps_live.MainActivity
 import com.example.epeps_live.R
 import com.example.epeps_live.tasks.data.Task
+import com.example.epeps_live.tasks.domain.TaskSchedule
 import com.example.epeps_live.tasks.domain.TaskText
-import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 
 object TaskNotifications {
     private const val CHANNEL_ID = "task_reminders"
 
     /** The task's name with how soon it is due, and a Done button. Tapping the notification opens the Tasks tab. */
-    fun show(context: Context, task: Task, today: LocalDate) {
+    fun show(context: Context, task: Task, now: LocalDateTime) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Task reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -46,7 +47,7 @@ object TaskNotifications {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_habit)
             .setContentTitle(task.name.ifBlank { "Task" })
-            .setContentText(TaskText.due(task.dueDate, today).replaceFirstChar { it.uppercase() })
+            .setContentText(TaskText.due(TaskSchedule.dueAt(task), now).replaceFirstChar { it.uppercase() })
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

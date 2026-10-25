@@ -50,10 +50,13 @@ import com.example.epeps_live.ui.DayCircles
 import com.example.epeps_live.ui.NumberDialog
 import com.example.epeps_live.ui.StepperRow
 import com.example.epeps_live.ui.rememberNotificationPermission
+import com.example.epeps_live.tasks.domain.TaskSchedule
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 private val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM yyyy")
+private val dueFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM yyyy, HH:mm")
 
 private enum class EditField { INTERVAL, DAY_OF_MONTH }
 
@@ -65,7 +68,7 @@ private enum class EditField { INTERVAL, DAY_OF_MONTH }
 @Composable
 fun TaskEditorScreen(taskId: Long, viewModel: TasksViewModel, onBack: () -> Unit) {
     val task by remember(taskId) { viewModel.task(taskId) }.collectAsStateWithLifecycle(initialValue = null)
-    val today by viewModel.today.collectAsStateWithLifecycle()
+    val now by viewModel.now.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<EditField?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
@@ -97,11 +100,20 @@ fun TaskEditorScreen(taskId: Long, viewModel: TasksViewModel, onBack: () -> Unit
             )
 
             ScheduleCard(t, onChange = viewModel::saveSchedule, onEdit = { editing = it })
-            DueCard(t, today, viewModel)
+            DueCard(t, now, viewModel)
             ReminderCard(t, onChange = viewModel::save, onTest = { viewModel.sendTestNotification(t) })
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    SwitchRow(
+                        "Show on the widget",
+                        "Lists this task on the home-screen widget",
+                        t.showInWidget,
+                    ) { viewModel.save(t.copy(showInWidget = it)) }
+                }
+            }
 
             Button(onClick = { viewModel.markDone(t.id) }, modifier = Modifier.fillMaxWidth()) { Text("Mark done today") }
-            DateButton("Done on another date", maxToday = true, today = today) { viewModel.markDone(t.id, it) }
+            DateButton("Done on another date", maxToday = true, today = now.toLocalDate()) { viewModel.markDone(t.id, it) }
 
             OutlinedButton(
                 onClick = { confirmDelete = true },
@@ -196,15 +208,34 @@ private fun ScheduleCard(task: Task, onChange: (Task) -> Unit, onEdit: (EditFiel
                         onPlus = { onChange(task.copy(interval = task.interval + 1)) },
                         onEdit = { onEdit(EditField.INTERVAL) },
                     )
+                    // A number that was meant as hours (72) makes no sense as days, so the amount restarts at 1.
+                    val fromHours = task.unit == IntervalUnit.HOURS
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        KindChip("Days", task.unit == IntervalUnit.DAYS) { onChange(task.copy(unit = IntervalUnit.DAYS)) }
-                        KindChip("Weeks", task.unit == IntervalUnit.WEEKS) { onChange(task.copy(unit = IntervalUnit.WEEKS)) }
-                        KindChip("Months", task.unit == IntervalUnit.MONTHS) { onChange(task.copy(unit = IntervalUnit.MONTHS)) }
+                        KindChip("Hours", task.unit == IntervalUnit.HOURS) {
+                            onChange(task.copy(unit = IntervalUnit.HOURS, interval = if (fromHours) task.interval else 72))
+                        }
+                        KindChip("Days", task.unit == IntervalUnit.DAYS) {
+                            onChange(task.copy(unit = IntervalUnit.DAYS, interval = if (fromHours) 1 else task.interval))
+                        }
+                        KindChip("Weeks", task.unit == IntervalUnit.WEEKS) {
+                            onChange(task.copy(unit = IntervalUnit.WEEKS, interval = if (fromHours) 1 else task.interval))
+                        }
+                        KindChip("Months", task.unit == IntervalUnit.MONTHS) {
+                            onChange(task.copy(unit = IntervalUnit.MONTHS, interval = if (fromHours) 1 else task.interval))
+                        }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Last done: " + (task.lastDone?.format(dateFormat) ?: "not yet"))
-                        TextButton(onClick = { pickDate(context, task.lastDone ?: LocalDate.now(), maxToday = true) { onChange(task.copy(lastDone = it)) } }) {
-                            Text("Change")
+                    if (fromHours) {
+                        Text(
+                            "Counted to the minute from the moment you mark it done.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Last done: " + (task.lastDone?.format(dateFormat) ?: "not yet"))
+                            TextButton(onClick = { pickDate(context, task.lastDone ?: LocalDate.now(), maxToday = true) { onChange(task.copy(lastDone = it)) } }) {
+                                Text("Change")
+                            }
                         }
                     }
                 }
@@ -213,22 +244,36 @@ private fun ScheduleCard(task: Task, onChange: (Task) -> Unit, onEdit: (EditFiel
     }
 }
 
+/**
+ * The next due moment, and the time of day tasks are due at. Under 72 hours the distance is counted in hours.
+ * Changing the date moves only this occurrence; changing the time sets the time of day for this and later ones.
+ */
 @Composable
-private fun DueCard(task: Task, today: LocalDate, viewModel: TasksViewModel) {
+private fun DueCard(task: Task, now: LocalDateTime, viewModel: TasksViewModel) {
     val context = LocalContext.current
     Card(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column {
-                Text("Next due", style = MaterialTheme.typography.titleMedium)
-                Text(task.dueDate.format(dateFormat), style = MaterialTheme.typography.bodyLarge)
-                Text(TaskText.due(task.dueDate, today), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-            }
-            TextButton(onClick = { pickDate(context, task.dueDate, maxToday = false) { viewModel.save(task.copy(dueDate = it)) } }) {
-                Text("Change")
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Next due", style = MaterialTheme.typography.titleMedium)
+            Text(
+                TaskSchedule.dueAt(task).format(dueFormat),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                TaskText.due(TaskSchedule.dueAt(task), now),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { pickDate(context, task.dueDate, maxToday = false) { viewModel.save(task.copy(dueDate = it)) } }) {
+                    Text("Change date")
+                }
+                TextButton(onClick = {
+                    TimePickerDialog(
+                        context,
+                        { _, hour, minute -> viewModel.save(task.copy(dueMinutes = hour * 60 + minute)) },
+                        task.dueMinutes / 60, task.dueMinutes % 60, true,
+                    ).show()
+                }) { Text("Change time") }
             }
         }
     }

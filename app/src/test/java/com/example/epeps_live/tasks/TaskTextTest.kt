@@ -8,66 +8,105 @@ import com.example.epeps_live.tasks.domain.Urgency
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.Locale
 
 class TaskTextTest {
 
-    private val today = LocalDate.of(2026, 10, 25)
+    private val now = LocalDateTime.of(2026, 10, 25, 12, 0)
     private val en = Locale.ENGLISH
 
-    private fun due(offsetDays: Long) = TaskText.due(today.plusDays(offsetDays), today, en)
+    private fun due(offsetMinutes: Long) = TaskText.due(now.plusMinutes(offsetMinutes), now, en)
+    private fun hours(h: Long) = h * 60
+
+    // ---- under an hour: minutes ----
 
     @Test
-    fun dueText_overdue() {
-        assertEquals("overdue by 5 days", due(-5))
-        assertEquals("overdue by 2 days", due(-2))
-        assertEquals("overdue by 1 day", due(-1))
+    fun dueText_underAnHourCountsMinutes() {
+        assertEquals("due now", due(0))
+        assertEquals("due in 25 min", due(25))
+        assertEquals("due in 59 min", due(59))
+        assertEquals("overdue by 25 min", due(-25))
+    }
+
+    // ---- under 72 hours: hours ----
+
+    @Test
+    fun dueText_under72HoursCountsHours() {
+        assertEquals("due in 1 h", due(60))
+        assertEquals("due in 5 h", due(hours(5)))
+        assertEquals("due in 30 h", due(hours(30)))
+        assertEquals("due in 71 h", due(hours(72) - 1))
+        assertEquals("overdue by 1 h", due(-60))
+        assertEquals("overdue by 5 h", due(-hours(5)))
+        assertEquals("overdue by 71 h", due(-(hours(72) - 1)))
     }
 
     @Test
-    fun dueText_nearFuture() {
-        assertEquals("due today", due(0))
-        assertEquals("due tomorrow", due(1))
-        assertEquals("due in 5 days", due(5))
-        assertEquals("due in 13 days", due(13))
+    fun dueText_hoursAreRoundedDown() {
+        assertEquals("due in 2 h", due(hours(2) + 59))
+        assertEquals("overdue by 2 h", due(-(hours(2) + 59)))
+    }
+
+    // ---- from 72 hours on: days ----
+
+    @Test
+    fun dueText_from72HoursOnCountsDays() {
+        assertEquals("due in 3 days", due(hours(72)))
+        assertEquals("due in 5 days", due(hours(5 * 24)))
+        assertEquals("due in 13 days", due(hours(13 * 24)))
+        assertEquals("overdue by 3 days", due(-hours(72)))
+        assertEquals("overdue by 5 days", due(-hours(5 * 24)))
     }
 
     @Test
     fun dueText_farFutureShowsTheDate() {
-        assertEquals("due 8 Nov", due(14))
-        assertEquals("due 25 Dec", due(61))
+        assertEquals("due 8 Nov", due(hours(14 * 24)))
+        assertEquals("due 25 Dec", due(hours(61 * 24)))
     }
+
+    // ---- urgency ----
 
     @Test
     fun urgency_bands() {
-        fun u(offset: Long) = TaskText.urgency(today.plusDays(offset), today)
+        fun u(offsetMinutes: Long) = TaskText.urgency(now.plusMinutes(offsetMinutes), now)
         assertEquals(Urgency.OVERDUE, u(-1))
-        assertEquals(Urgency.TODAY, u(0))
-        assertEquals(Urgency.SOON, u(1))
-        assertEquals(Urgency.SOON, u(3))
-        assertEquals(Urgency.LATER, u(4))
+        assertEquals(Urgency.OVERDUE, u(-hours(5)))
+        assertEquals(Urgency.TODAY, u(hours(5)))           // 17:00 the same day
+        assertEquals(Urgency.SOON, u(hours(13)))           // tomorrow 01:00
+        assertEquals(Urgency.SOON, u(hours(3 * 24)))
+        assertEquals(Urgency.LATER, u(hours(4 * 24)))
     }
 
     @Test
+    fun urgency_aTaskDueEarlierTodayIsOverdueNotToday() {
+        assertEquals(Urgency.OVERDUE, TaskText.urgency(LocalDateTime.of(2026, 10, 25, 9, 0), now))
+    }
+
+    // ---- how it repeats ----
+
+    @Test
     fun scheduleText_weekly() {
-        val weekly = Task(name = "t", kind = TaskKind.WEEKLY, weekday = 6, interval = 1, dueDate = today)
+        val weekly = Task(name = "t", kind = TaskKind.WEEKLY, weekday = 6, interval = 1, dueDate = LocalDate.of(2026, 10, 25))
         assertEquals("Every week on Saturday", TaskText.schedule(weekly, en))
         assertEquals("Every 2 weeks on Saturday", TaskText.schedule(weekly.copy(interval = 2), en))
     }
 
     @Test
     fun scheduleText_monthly() {
-        val monthly = Task(name = "t", kind = TaskKind.MONTHLY, dayOfMonth = 1, interval = 1, dueDate = today)
+        val monthly = Task(name = "t", kind = TaskKind.MONTHLY, dayOfMonth = 1, interval = 1, dueDate = LocalDate.of(2026, 10, 25))
         assertEquals("Every month on the 1st", TaskText.schedule(monthly, en))
         assertEquals("Every 3 months on the 22nd", TaskText.schedule(monthly.copy(interval = 3, dayOfMonth = 22), en))
     }
 
     @Test
-    fun scheduleText_afterLast() {
-        val task = Task(name = "t", kind = TaskKind.AFTER_LAST, interval = 30, unit = IntervalUnit.DAYS, dueDate = today)
+    fun scheduleText_afterLast_includingHours() {
+        val task = Task(name = "t", kind = TaskKind.AFTER_LAST, interval = 30, unit = IntervalUnit.DAYS, dueDate = LocalDate.of(2026, 10, 25))
         assertEquals("30 days after last done", TaskText.schedule(task, en))
         assertEquals("1 week after last done", TaskText.schedule(task.copy(interval = 1, unit = IntervalUnit.WEEKS), en))
         assertEquals("2 months after last done", TaskText.schedule(task.copy(interval = 2, unit = IntervalUnit.MONTHS), en))
+        assertEquals("72 hours after last done", TaskText.schedule(task.copy(interval = 72, unit = IntervalUnit.HOURS), en))
+        assertEquals("1 hour after last done", TaskText.schedule(task.copy(interval = 1, unit = IntervalUnit.HOURS), en))
     }
 
     @Test

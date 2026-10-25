@@ -27,17 +27,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.epeps_live.tasks.data.Task
+import com.example.epeps_live.tasks.domain.TaskSchedule
 import com.example.epeps_live.tasks.domain.TaskText
 import com.example.epeps_live.tasks.domain.Urgency
 import com.example.epeps_live.ui.MainBottomBar
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** The Tasks tab: everything that repeats, soonest due first, so overdue tasks are at the top. One tap marks one done. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(viewModel: TasksViewModel, onSelectTab: (String) -> Unit, onOpenTask: (Long) -> Unit) {
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
-    val today by viewModel.today.collectAsStateWithLifecycle()
+    val now by viewModel.now.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = { CenterAlignedTopAppBar(title = { Text("Tasks") }) },
@@ -56,7 +57,7 @@ fun TasksScreen(viewModel: TasksViewModel, onSelectTab: (String) -> Unit, onOpen
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(list, key = { it.id }) { task ->
-                    TaskCard(task, today, onOpen = { onOpenTask(task.id) }, onDone = { viewModel.markDone(task.id) })
+                    TaskCard(task, now, onOpen = { onOpenTask(task.id) }, onDone = { viewModel.markDone(task.id) })
                 }
             }
         }
@@ -64,8 +65,9 @@ fun TasksScreen(viewModel: TasksViewModel, onSelectTab: (String) -> Unit, onOpen
 }
 
 @Composable
-private fun TaskCard(task: Task, today: LocalDate, onOpen: () -> Unit, onDone: () -> Unit) {
-    val urgency = TaskText.urgency(task.dueDate, today)
+private fun TaskCard(task: Task, now: LocalDateTime, onOpen: () -> Unit, onDone: () -> Unit) {
+    val dueAt = TaskSchedule.dueAt(task)
+    val urgency = TaskText.urgency(dueAt, now)
     val dueColor = when (urgency) {
         Urgency.OVERDUE -> MaterialTheme.colorScheme.error
         Urgency.TODAY -> MaterialTheme.colorScheme.primary
@@ -81,7 +83,7 @@ private fun TaskCard(task: Task, today: LocalDate, onOpen: () -> Unit, onDone: (
                 Text(task.name.ifBlank { "Task" }, style = MaterialTheme.typography.titleMedium)
                 Text(TaskText.schedule(task), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    TaskText.due(task.dueDate, today),
+                    TaskText.due(dueAt, now),
                     style = MaterialTheme.typography.bodyMedium,
                     color = dueColor,
                     fontWeight = if (urgency == Urgency.LATER || urgency == Urgency.SOON) FontWeight.Normal else FontWeight.Bold,
