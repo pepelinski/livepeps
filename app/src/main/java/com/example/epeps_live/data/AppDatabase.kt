@@ -21,6 +21,9 @@ import com.example.epeps_live.habits.data.ReviewSettings
 import com.example.epeps_live.routines.data.Routine
 import com.example.epeps_live.routines.data.RoutineDao
 import com.example.epeps_live.routines.data.RoutineStep
+import com.example.epeps_live.goals.data.Goal
+import com.example.epeps_live.goals.data.GoalCompletion
+import com.example.epeps_live.goals.data.GoalDao
 import com.example.epeps_live.tasks.data.Task
 import com.example.epeps_live.tasks.data.TaskDao
 import com.example.epeps_live.timer.data.RoundOverride
@@ -40,8 +43,9 @@ import java.time.LocalDate
         Exercise::class, SportSettings::class,
         Routine::class, RoutineStep::class,
         Task::class, CategoryColor::class,
+        Goal::class, GoalCompletion::class,
     ],
-    version = 14,
+    version = 15,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
         AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
@@ -57,6 +61,7 @@ import java.time.LocalDate
         AutoMigration(from = 11, to = 12), // tasks.dueMinutes, tasks.showInWidget
         AutoMigration(from = 12, to = 13), // habits.colorIndex, new table category_colors
         AutoMigration(from = 13, to = 14), // tasks.colorIndex
+        AutoMigration(from = 14, to = 15), // new tables goals, goal_completions
     ],
     exportSchema = true,
 )
@@ -67,6 +72,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun exerciseDao(): ExerciseDao
     abstract fun routineDao(): RoutineDao
     abstract fun taskDao(): TaskDao
+    abstract fun goalDao(): GoalDao
     abstract fun categoryColorDao(): CategoryColorDao
 
     companion object {

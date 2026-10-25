@@ -24,6 +24,8 @@ class SystemEventsReceiver : BroadcastReceiver() {
                 ReminderScheduler(app).rescheduleAll(repository.reminderHabits())
                 ReviewScheduler(app).schedule(repository.getReviewSettings())
                 TaskReminderScheduler(app).rescheduleAll(TaskRepository(AppDatabase.get(app).taskDao()).getAll())
+                com.example.epeps_live.goals.reminders.GoalScheduler(app)
+                    .rescheduleAll(com.example.epeps_live.goals.data.GoalRepository(AppDatabase.get(app).goalDao()).getAll())
                 // The date may have changed: "due today" and "overdue" on the widget must move on.
                 TasksWidget().updateAll(app)
             } finally {

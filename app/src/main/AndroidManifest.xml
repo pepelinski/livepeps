@@ -60,6 +60,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".goals.reminders.GoalReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".tasks.widget.TasksWidgetReceiver"
             android:exported="true"
             android:label="Tasks">

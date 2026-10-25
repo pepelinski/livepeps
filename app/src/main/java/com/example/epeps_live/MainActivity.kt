@@ -74,6 +74,8 @@ class MainActivity : ComponentActivity() {
             StarterContentLoader(database).applyPending()
             // Safety net: every task with reminders on has its next alarm, whatever happened since the last start.
             TaskReminderScheduler(applicationContext).rescheduleAll(TaskRepository(database.taskDao()).getAll())
+            com.example.epeps_live.goals.reminders.GoalScheduler(applicationContext)
+                .rescheduleAll(com.example.epeps_live.goals.data.GoalRepository(database.goalDao()).getAll())
             TasksWidget().updateAll(applicationContext)
         }
         // After a rotation the same intent is delivered again; only act on a fresh launch.
@@ -173,7 +175,24 @@ class MainActivity : ComponentActivity() {
                     }
                     composable("tasks") {
                         val tasksViewModel: TasksViewModel = viewModel()
-                        TasksScreen(tasksViewModel, onSelectTab = goToTab, onOpenTask = { nav.navigate("tasks/edit/$it") })
+                        val goalsViewModel: com.example.epeps_live.goals.ui.GoalsViewModel = viewModel()
+                        TasksScreen(
+                            tasksViewModel, goalsViewModel,
+                            onSelectTab = goToTab,
+                            onOpenTask = { nav.navigate("tasks/edit/$it") },
+                            onOpenGoal = { nav.navigate("goals/edit/$it") },
+                        )
+                    }
+                    composable(
+                        "goals/edit/{id}",
+                        arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                    ) { entry ->
+                        val goalsViewModel: com.example.epeps_live.goals.ui.GoalsViewModel = viewModel()
+                        com.example.epeps_live.goals.ui.GoalEditorScreen(
+                            goalId = entry.arguments?.getLong("id") ?: -1L,
+                            viewModel = goalsViewModel,
+                            onBack = { nav.popBackStack() },
+                        )
                     }
                     composable(
                         "tasks/edit/{id}",

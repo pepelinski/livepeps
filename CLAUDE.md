@@ -132,16 +132,20 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
    remaining ideas (hour-based reminder steps) are listed below.
 7. Ideas, not committed: workout log feeding habits, strength progress, backup/export.
 
-### To do: "N times per period" goals (not started; first noted 2026-10-20)
-Something the owner wants to do a number of times per period, e.g. "run 3x per week". It does **not** fit the habit
-tracker (a day without a run is normal, only the weekly count matters) and it is not a recurring task (nothing falls
-due on a date). Progress is a count within the current period (2 of 3 this week) and a streak of periods in which the
-target was met. Not designed yet; things to settle when it is picked up:
-- The period (week, maybe month) and how a completion is logged (tap "done today"; can it be logged for another day).
-- A nudge only when the target is at risk late in the period, instead of a fixed daily question.
-- Whether it lives inside the Tasks tab as a second kind of item (the due-date engine and widget already exist) or in
-  its own tab, whether it appears on the Score screen, and whether Sport logging could count a run later.
-- Reuse what exists: the task reminder scheduler and widget, the Score tables, and the calm, collapsed UI style.
+### Weekly goals (implemented 2026-10-25, package `goals`)
+"Do it N times per week", e.g. run 3 times. Lives on the **Tasks tab** above the recurring tasks (the + button asks
+"Recurring task" or "Weekly goal"). Weeks run Monday to Sunday.
+- **Data (database v15)**: `goals` (name, targetPerWeek 1-7, colorIndex, nudge switch / weekday / time, createdOn) and
+  `goal_completions` (goal, date; at most one per goal and day; cascade delete).
+- **Card**: name, "2 of 3 this week", "N weeks in a row" (finished weeks in which the target was met, plus the current
+  week once met; never looks before the week the goal was created), and a **Done today** button. Bar is green once the
+  week is met, otherwise the goal colour; whole card tinted by the goal colour.
+- **Editor**: name, colour, times per week, a collapsed **Nudge** card, and the last 14 days as chips to mark or unmark
+  any day (this is how forgotten days are added or mistakes removed).
+- **Nudge**: one weekly alarm per goal (`GoalScheduler`, request codes from 4_000_000) on the chosen weekday and time
+  (default Friday 17:00). `GoalReceiver` shows a notification only if the target is at risk (`GoalStats.atRisk`: still
+  needed >= days left in the week minus one), with a Done today button. Re-created after reboot / time change / app start.
+- Pure logic in `goals/domain/GoalStats` is unit tested. Not built: appearing on the Score screen or the widget.
 
 ### Training window timer (mostly covered by Tasks since 2026-10-25)
 The idea: a long countdown started right after a training, e.g. "next endurance training within 72 hours". It is now
@@ -401,6 +405,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 
