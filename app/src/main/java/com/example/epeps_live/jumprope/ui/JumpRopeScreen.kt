@@ -14,6 +14,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -115,6 +116,11 @@ fun JumpRopeScreen(viewModel: JumpRopeViewModel, onSelectTab: (String) -> Unit, 
                 enabled = !rolling,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) { Text(if (rounds == null) "Spin" else "Spin again", fontSize = 20.sp) }
+            OutlinedButton(
+                onClick = { viewModel.spinAndStart(onStarted) },
+                enabled = !rolling,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) { Text("Spin and start now (a surprise)", fontSize = 18.sp) }
 
             val drawn = rounds
             if (rolling) {

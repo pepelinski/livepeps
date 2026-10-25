@@ -71,6 +71,12 @@ class JumpRopeViewModel(app: Application) : AndroidViewModel(app) {
         mutableRounds.value = JumpRopeGambler.spin(mutableSettings.value)
     }
 
+    /** Draws a workout and starts it at once, without showing it first, so nobody knows what is coming. */
+    fun spinAndStart(onStarted: () -> Unit) {
+        spin()
+        start(onStarted)
+    }
+
     /** Hands the drawn workout to the timer service and starts it; [onStarted] runs once it is under way. */
     fun start(onStarted: () -> Unit) {
         val rounds = mutableRounds.value ?: return
