@@ -33,7 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.epeps_live.timer.data.TimerPreset
-import com.example.epeps_live.timer.domain.formatTime
+import com.example.epeps_live.util.formatTime
 import com.example.epeps_live.timer.service.TimerSession
 import com.example.epeps_live.ui.MainBottomBar
 

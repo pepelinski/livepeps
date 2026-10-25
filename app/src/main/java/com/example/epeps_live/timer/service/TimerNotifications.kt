@@ -9,7 +9,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.example.epeps_live.MainActivity
 import com.example.epeps_live.R
-import com.example.epeps_live.timer.domain.formatTime
+import com.example.epeps_live.util.formatTime
 
 object TimerNotifications {
     private const val CHANNEL_ID = "timer"

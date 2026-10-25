@@ -1,5 +1,6 @@
 package com.example.epeps_live.timer.domain
 
+import com.example.epeps_live.util.formatTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
