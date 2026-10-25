@@ -45,7 +45,7 @@ import java.time.LocalDate
         Task::class, CategoryColor::class,
         Goal::class, GoalCompletion::class,
     ],
-    version = 16,
+    version = AppDatabase.VERSION,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
         AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
@@ -88,6 +88,17 @@ abstract class AppDatabase : RoomDatabase() {
                     "epeps_live.db",
                 ).build().also { instance = it }
             }
+
+        /** The schema version; every schema change raises it and adds an auto-migration above. */
+        const val VERSION = 16
+
+        const val FILE_NAME = "epeps_live.db"
+
+        /** Closes the database so its file can be replaced (restoring a backup); the next [get] opens it again. */
+        fun close() = synchronized(this) {
+            instance?.close()
+            instance = null
+        }
     }
 }
 
@@ -105,4 +116,5 @@ class Converters {
     @TypeConverter
     fun toEpochDay(date: LocalDate?): Long? = date?.toEpochDay()
 }
+
 

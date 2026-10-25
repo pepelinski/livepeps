@@ -154,6 +154,8 @@ fun SettingsScreen(
                     TextButton(onClick = onTestReview) { Text("Send test notification") }
                 }
             }
+
+            com.example.epeps_live.backup.BackupCard()
         }
     }
 }

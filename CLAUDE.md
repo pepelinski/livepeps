@@ -241,6 +241,15 @@ steps before the due date**; and a **home-screen widget** so the app need not be
   From a notification button or the widget (app closed): a short system toast (`Feedback.toastSink`).
 - Once a day, opening the Tasks tab with something overdue gives a nudge about the worst one (`nudgeAboutOverdue`).
 
+## Backup and restore (implemented 2026-10-25, package `backup`)
+- Settings screen (gear on the Habits page), **Backup** card: **Save a backup** writes a copy of the whole database
+  (`epeps_live.db`, after a WAL checkpoint) to a file chosen through the system file picker (`epeps-live-backup-DATE.db`);
+  **Restore from a backup** picks such a file, checks it (SQLite header, has the `habits` table, version not newer than
+  `AppDatabase.VERSION`), asks for confirmation, keeps the current database once as `before-restore.db` in the app's private
+  folder, replaces the database and restarts the app. An older backup is upgraded by the normal migrations.
+- No permission and no network: the file picker does the access. Bump `AppDatabase.VERSION` with every schema change.
+- Not included: SharedPreferences (only the once-a-day overdue nudge date).
+
 ## Function 2: Interval timer (implemented, package `timer`)
 - **Layout of the Timer tab**: the timer form on top, then the global alert switches, **Start**, and below that two
   buttons, **Load preset** and **Save as preset**. Presets are never listed on the screen itself.
@@ -406,6 +415,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 
