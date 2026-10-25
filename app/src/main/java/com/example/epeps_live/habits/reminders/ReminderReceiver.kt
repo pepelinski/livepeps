@@ -47,8 +47,9 @@ class ReminderReceiver : BroadcastReceiver() {
         val today = LocalDate.now()
         if (!repository.hasAnswer(habitId, today)) NotificationHelper.show(context, habit, today)
         // Record this firing first so tapering counts from today, then schedule the next one.
-        val updated = repository.markReminded(habitId, today) ?: return
-        ReminderScheduler(context).schedule(updated)
+        val reminded = repository.markReminded(habitId, today) ?: return
+        // The next reminder follows the streak as it is now (fading), not as it was when this alarm was set.
+        ReminderScheduler(context).schedule(repository.refreshFade(habitId, today) ?: reminded)
     }
 
     private suspend fun answer(context: Context, repository: HabitRepository, habitId: Long, intent: Intent) {
@@ -57,6 +58,8 @@ class ReminderReceiver : BroadcastReceiver() {
         val outcome = if (intent.action == ACTION_YES) Outcome.SUCCESS else Outcome.FAILURE
         repository.setOutcome(habitId, date, outcome)
         NotificationHelper.dismiss(context, habitId)
+        // A "no" ends the streak and with it the fading, so the next reminder is back to normal.
+        repository.refreshFade(habitId, LocalDate.now())?.let { ReminderScheduler(context).schedule(it) }
         // The app is not open here, so the message comes as a short system pop-up.
         Feedback.habitAnswered(yes = outcome == Outcome.SUCCESS, streak = null, sink = Feedback.toastSink(context))
     }
@@ -67,6 +70,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val date = LocalDate.ofEpochDay(intent.getLongExtra(EXTRA_DATE, LocalDate.now().toEpochDay()))
         val before = repository.amountOn(habitId, date)
         repository.setAmount(habitId, date, before + 1)
+        repository.refreshFade(habitId, LocalDate.now())?.let { ReminderScheduler(context).schedule(it) }
         if (!QuantityRules.decided(habit.mode, habit.target, before) && QuantityRules.decided(habit.mode, habit.target, before + 1)) {
             NotificationHelper.dismiss(context, habitId)
             Feedback.habitAnswered(yes = habit.mode == HabitMode.DO, streak = null, sink = Feedback.toastSink(context))
@@ -82,4 +86,5 @@ class ReminderReceiver : BroadcastReceiver() {
         const val EXTRA_DATE = "date_epoch_day"
     }
 }
+
 

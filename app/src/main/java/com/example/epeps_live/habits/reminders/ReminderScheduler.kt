@@ -1,10 +1,11 @@
-package com.example.epeps_live.habits.reminders
+﻿package com.example.epeps_live.habits.reminders
 
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import com.example.epeps_live.habits.data.Habit
+import com.example.epeps_live.habits.data.effectiveIntervalDays
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -21,7 +22,7 @@ class ReminderScheduler(private val context: Context) {
             return
         }
         val next = ReminderTime.next(
-            now, habit.reminderMinutes, habit.reminderDays, habit.reminderIntervalDays, habit.lastReminderDate,
+            now, habit.reminderMinutes, habit.reminderDays, habit.effectiveIntervalDays(), habit.lastReminderDate,
         )
         if (next == null) {
             cancel(habit.id)
@@ -56,3 +57,4 @@ class ReminderScheduler(private val context: Context) {
         )
     }
 }
+

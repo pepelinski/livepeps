@@ -47,7 +47,14 @@ data class Habit(
     @ColumnInfo(defaultValue = "1") val target: Int = 1,
     /** QUANTITY only: what is counted, e.g. "glasses". */
     @ColumnInfo(defaultValue = "''") val unit: String = "",
+    /** Reminders get rarer by themselves as the streak grows (see `ReminderFade`). */
+    @ColumnInfo(defaultValue = "0") val reminderFade: Boolean = false,
+    /** The minimum days between reminders that fading asks for right now; 1 = no fading yet. Kept up to date by the app. */
+    @ColumnInfo(defaultValue = "1") val fadeIntervalDays: Int = 1,
 )
+
+/** Days between reminders: the manual setting, or what fading asks for when that is larger. */
+fun Habit.effectiveIntervalDays(): Int = if (reminderFade) maxOf(reminderIntervalDays, fadeIntervalDays) else reminderIntervalDays
 
 /** Everything the user can configure about a habit's reminder, edited as one unit. */
 data class ReminderSettings(
@@ -56,6 +63,7 @@ data class ReminderSettings(
     val days: Int,
     val silent: Boolean,
     val intervalDays: Int,
+    val fade: Boolean = false,
 )
 
 fun Habit.reminderSettings() = ReminderSettings(
@@ -64,6 +72,7 @@ fun Habit.reminderSettings() = ReminderSettings(
     days = reminderDays,
     silent = reminderSilent,
     intervalDays = reminderIntervalDays,
+    fade = reminderFade,
 )
 
 /** One row per habit and day. No row means the day is unanswered. */
@@ -88,4 +97,5 @@ data class HabitEntry(
     val value: Double? = null,
     val note: String? = null,
 )
+
 

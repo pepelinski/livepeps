@@ -337,7 +337,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
   high importance so it pops up on screen.
 - **Manual tapering** (per habit): a slider with steps 1, 2, 3, 7, 14, 30, 60, 90 days between reminders,
   from "every selected day" to "every 3 months". The next reminder is counted from `lastReminderDate`
-  and lands on the next selected weekday. Automatic fading (the app lowering the frequency by itself) is **Later**.
+  and lands on the next selected weekday. Automatic fading is implemented, see "Automatic reminder fading".
 - Reminders use exact alarms. Use `USE_EXACT_ALARM` (fine for sideloaded personal use).
 - Re-schedule all alarms after reboot (`BOOT_COMPLETED`), after app update (`MY_PACKAGE_REPLACED`),
   and after time or timezone change.
@@ -375,7 +375,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 19 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 20 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
     spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`, 11 to 12 added `tasks.dueMinutes` and `tasks.showInWidget`, 12 to 13 added `habits.colorIndex` and `category_colors`).
@@ -426,7 +426,6 @@ amount that equals a yes or no (`QuantityRules.amountFor`).
   placement. Not urgent; revisit when the detail screen gets its next round of stats.
 
 ### Later (explicitly not now)
-- Automatic reminder fading (e.g. weekly after N clean days)
 - Backup / export
 - Widgets
 - Other app functions (to be defined)
@@ -439,6 +438,7 @@ amount that equals a yes or no (`QuantityRules.amountFor`).
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 

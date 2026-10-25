@@ -46,7 +46,8 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // Safety net: make sure every enabled reminder and the review have an alarm whenever the app starts.
         viewModelScope.launch(Dispatchers.IO) {
-            scheduler.rescheduleAll(repository.reminderHabits())
+            // Fading follows the streak, which moves with the days: bring it up to date before the alarms are set.
+            scheduler.rescheduleAll(repository.reminderHabits().map { repository.refreshFade(it.id, today.value) ?: it })
             reviewScheduler.schedule(repository.getReviewSettings())
         }
     }
@@ -95,6 +96,7 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
         val next = amount.coerceAtLeast(0)
         viewModelScope.launch {
             repository.setAmount(habit.id, today.value, if (next == 0) null else next)
+            refreshFade(habit.id)
             if (next > 0) NotificationHelper.dismissIfDecided(getApplication(), habit, next)
         }
         val before = QuantityRules.decided(habit.mode, habit.target, item.todayValue)
@@ -108,7 +110,10 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Quantity habits: sets or clears the amount of any day (the history calendar). */
     fun setAmount(habitId: Long, date: LocalDate, amount: Int?) {
-        viewModelScope.launch { repository.setAmount(habitId, date, amount) }
+        viewModelScope.launch {
+            repository.setAmount(habitId, date, amount)
+            refreshFade(habitId)
+        }
     }
 
     /**
@@ -135,14 +140,20 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     fun setOutcome(habitId: Long, date: LocalDate, outcome: Outcome?) {
         viewModelScope.launch {
             repository.setOutcome(habitId, date, outcome)
+            refreshFade(habitId)
             // Answering in the app makes a pending reminder for today pointless.
             if (date == today.value && outcome != null) NotificationHelper.dismiss(getApplication(), habitId)
         }
     }
 
+    /** Fading follows the streak: after any answer, bring it up to date and move the alarm if needed. */
+    private suspend fun refreshFade(habitId: Long) {
+        repository.refreshFade(habitId, today.value)?.let(scheduler::schedule)
+    }
+
     fun setReminder(habitId: Long, settings: ReminderSettings) {
         viewModelScope.launch {
-            repository.updateReminder(habitId, settings)?.let(scheduler::schedule)
+            repository.updateReminder(habitId, settings)?.let { scheduler.schedule(repository.refreshFade(habitId, today.value) ?: it) }
         }
     }
 
@@ -177,4 +188,5 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 }
+
 

@@ -2,6 +2,7 @@
 
 import com.example.epeps_live.habits.domain.HabitStats
 import com.example.epeps_live.habits.domain.QuantityRules
+import com.example.epeps_live.habits.reminders.ReminderFade
 import com.example.epeps_live.habits.domain.ReviewDays
 import com.example.epeps_live.habits.domain.StreakCalculator
 import kotlinx.coroutines.flow.Flow
@@ -32,16 +33,8 @@ class HabitRepository(private val dao: HabitDao) {
             val byHabit = entries.groupBy { it.habitId }
             habits.map { habit ->
                 val entriesOfHabit = byHabit[habit.id].orEmpty()
-                val quantity = habit.type == HabitType.QUANTITY
-                // An amount is turned into yes / no here, so everything downstream (streaks, review, score) is unchanged.
-                val outcomes = if (quantity) {
-                    entriesOfHabit.mapNotNull { e ->
-                        QuantityRules.effective(habit.mode, habit.target, e.value?.toInt(), e.outcome, e.date, day)?.let { e.date to it }
-                    }.toMap()
-                } else {
-                    entriesOfHabit.associate { it.date to it.outcome }
-                }
-                val values = if (quantity) entriesOfHabit.mapNotNull { e -> e.value?.let { e.date to it.toInt() } }.toMap() else emptyMap()
+                val outcomes = outcomesOf(habit, entriesOfHabit, day)
+                val values = valuesOf(habit, entriesOfHabit)
                 // An achieved habit is frozen at the day it was archived.
                 val asOf = habit.archivedAt ?: day
                 HabitWithStats(
@@ -54,6 +47,35 @@ class HabitRepository(private val dao: HabitDao) {
                 )
             }
         }
+
+    /** The day-by-day outcomes of a habit; an amount (quantity habit) is turned into yes / no here, so nothing downstream changes. */
+    private fun outcomesOf(habit: Habit, entries: List<HabitEntry>, day: LocalDate): Map<LocalDate, Outcome> =
+        if (habit.type == HabitType.QUANTITY) {
+            entries.mapNotNull { e ->
+                QuantityRules.effective(habit.mode, habit.target, e.value?.toInt(), e.outcome, e.date, day)?.let { e.date to it }
+            }.toMap()
+        } else {
+            entries.associate { it.date to it.outcome }
+        }
+
+    private fun valuesOf(habit: Habit, entries: List<HabitEntry>): Map<LocalDate, Int> =
+        if (habit.type == HabitType.QUANTITY) entries.mapNotNull { e -> e.value?.let { e.date to it.toInt() } }.toMap() else emptyMap()
+
+    /**
+     * Brings the fading of a habit's reminders up to date with its current streak (or back to none when fading is off) and
+     * returns the habit so the caller can reschedule its alarm; null if it is gone.
+     */
+    suspend fun refreshFade(habitId: Long, today: LocalDate): Habit? {
+        val habit = dao.getHabit(habitId) ?: return null
+        val wanted = if (habit.reminderFade) {
+            val outcomes = outcomesOf(habit, dao.getEntries(habitId), today)
+            ReminderFade.intervalFor(StreakCalculator.calculate(habit.createdAt, outcomes, today).currentStreak)
+        } else {
+            1
+        }
+        if (wanted == habit.fadeIntervalDays) return habit
+        return habit.copy(fadeIntervalDays = wanted).also { dao.updateHabit(it) }
+    }
 
     fun observeReviewSettings(): Flow<ReviewSettings> = dao.observeReviewSettings().map { it ?: ReviewSettings() }
 
@@ -134,6 +156,7 @@ class HabitRepository(private val dao: HabitDao) {
             reminderDays = settings.days,
             reminderSilent = settings.silent,
             reminderIntervalDays = settings.intervalDays,
+            reminderFade = settings.fade,
         ).also { dao.updateHabit(it) }
     }
 
@@ -162,5 +185,6 @@ class HabitRepository(private val dao: HabitDao) {
 
     suspend fun deleteHabit(habitId: Long) = dao.deleteHabit(habitId)
 }
+
 
 

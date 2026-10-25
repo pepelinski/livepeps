@@ -53,6 +53,8 @@ import com.example.epeps_live.habits.data.HabitWithStats
 import com.example.epeps_live.habits.data.Outcome
 import com.example.epeps_live.habits.data.ReminderSettings
 import com.example.epeps_live.habits.data.reminderSettings
+import com.example.epeps_live.habits.data.effectiveIntervalDays
+import com.example.epeps_live.habits.reminders.ReminderFade
 import com.example.epeps_live.habits.reminders.ReminderTime
 import com.example.epeps_live.ui.DayCircles
 import com.example.epeps_live.ui.StepSlider
@@ -250,7 +252,8 @@ private fun ReminderCard(
                     Text("Reminder", style = MaterialTheme.typography.titleMedium)
                     Text(
                         if (s.enabled) {
-                            ReminderTime.describe(s.minutes, s.days, s.intervalDays) + if (s.silent) ", silent" else ""
+                            ReminderTime.describe(s.minutes, s.days, habit.effectiveIntervalDays()) + (if (s.silent) ", silent" else "") +
+                                (if (s.fade && habit.fadeIntervalDays > 1) ", fading" else "")
                         } else {
                             "Off"
                         },
@@ -309,6 +312,18 @@ private fun ReminderCard(
 
                 TaperSlider(s.intervalDays) { onChange(s.copy(intervalDays = it)) }
 
+                SwitchRow("Fade automatically", "Rarer as your streak grows: " + ReminderFade.describe() + ". A no brings them back.", s.fade) {
+                    onChange(s.copy(fade = it))
+                }
+                if (s.fade) {
+                    Text(
+                        if (habit.fadeIntervalDays > 1) "Right now: " + ReminderTime.taperLabel(habit.effectiveIntervalDays()).lowercase()
+                        else "Not fading yet: it starts at ${ReminderFade.STEPS.first().first} days in a row.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
                 TextButton(onClick = onTest) { Text("Send test notification") }
             }
         }
@@ -356,4 +371,5 @@ private fun StatRow(label: String, value: String) {
         Text(value, style = MaterialTheme.typography.titleSmall)
     }
 }
+
 

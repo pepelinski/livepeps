@@ -1,4 +1,4 @@
-package com.example.epeps_live.habits.data
+﻿package com.example.epeps_live.habits.data
 
 import androidx.room.Dao
 import androidx.room.Insert
@@ -25,6 +25,9 @@ interface HabitDao {
 
     @Query("SELECT * FROM habit_entries WHERE habitId = :habitId AND date = :date")
     suspend fun getEntry(habitId: Long, date: LocalDate): HabitEntry?
+
+    @Query("SELECT * FROM habit_entries WHERE habitId = :habitId")
+    suspend fun getEntries(habitId: Long): List<HabitEntry>
 
     @Query("SELECT * FROM habits WHERE archived = 0")
     suspend fun getActiveHabits(): List<Habit>
@@ -58,3 +61,4 @@ interface HabitDao {
     @Query("DELETE FROM habit_entries WHERE habitId = :habitId AND date = :date")
     suspend fun deleteEntry(habitId: Long, date: LocalDate)
 }
+
