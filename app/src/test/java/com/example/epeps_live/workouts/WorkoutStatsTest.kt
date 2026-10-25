@@ -91,12 +91,43 @@ class WorkoutStatsTest {
     }
 
     @Test
+    fun recent_showsARoutineRunAsOneLine_andEverythingElseOnItsOwn() {
+        val run = (1..3).map {
+            WorkoutLog(id = it.toLong(), date = LocalDate.of(2026, 10, 27), kind = WorkoutKind.ROUTINE, name = "e$it", routine = "HIIT quick", seconds = 30, session = 99)
+        }
+        val gambler = WorkoutLog(id = 4, date = LocalDate.of(2026, 10, 28), kind = WorkoutKind.GAMBLER, name = "Squats", reps = 20)
+        val rope = WorkoutLog(id = 5, date = LocalDate.of(2026, 10, 27), kind = WorkoutKind.JUMP_ROPE, name = "Jump rope", seconds = 600)
+        val entries = WorkoutStats.recent(run + gambler + rope)
+        assertEquals(listOf("Squats", "Jump rope", "HIIT quick"), entries.map { it.title })
+        assertEquals("Routine, 3 exercises", entries.last().subtitle)
+        assertEquals(90, entries.last().seconds)
+        assertEquals("Gambler", entries.first().subtitle)
+    }
+
+    @Test
+    fun totalsByCategory_groupExercisesByTheirLibraryCategory_withOtherLast() {
+        val entries = listOf(
+            WorkoutLog(id = 1, date = today, kind = WorkoutKind.ROUTINE, name = "Push-ups", routine = "A", reps = 10, session = 1),
+            WorkoutLog(id = 2, date = today, kind = WorkoutKind.ROUTINE, name = "Plank", routine = "A", seconds = 45, session = 1),
+            WorkoutLog(id = 3, date = today, kind = WorkoutKind.GAMBLER, name = "push-ups", reps = 15),
+            WorkoutLog(id = 4, date = today, kind = WorkoutKind.JUMP_ROPE, name = "Jump rope", seconds = 300),
+            WorkoutLog(id = 5, date = today, kind = WorkoutKind.GAMBLER, name = "Cat-cow", reps = 8),
+        )
+        val categories = mapOf("push-ups" to "Strength", "plank" to "Core", "cat-cow" to "Stretch")
+        val grouped = WorkoutStats.totalsByCategory(entries) { categories[it.lowercase()] }
+        assertEquals(listOf("Core", "Strength", "Stretch", "Other"), grouped.map { it.category })
+        assertEquals(ExerciseTotal("push-ups", 2, 25, 0), grouped[1].exercises.single())
+        assertEquals("Jump rope", grouped.last().exercises.single().name)
+    }
+
+    @Test
     fun duration_readsNaturally() {
         assertEquals("20 s", WorkoutStats.duration(20))
         assertEquals("59 min", WorkoutStats.duration(59 * 60))
         assertEquals("1 h 05 min", WorkoutStats.duration(65 * 60))
     }
 }
+
 
 
 

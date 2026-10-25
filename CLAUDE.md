@@ -404,9 +404,11 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
   "Jump rope" / "Interval timer"), `reps`, `seconds`, `routine` (the routine's name) and `session` (lines of one routine run
   share it). Logged when an interval timer or jump rope workout runs to its end (not when stopped; `TimerService`), when a
   routine is stepped through to Finish (one line per exercise, `WorkoutRepository.logRoutine`) and when a gambler result is
-  marked **Did it**. It has its own tile on the **Sport menu** (**Log**, route `log`, `SportLogScreen`) with two views: **Recent** (newest first: exercise,
-  date, routine, reps or time; 30 lines, "Show all") and **Per exercise** (times done, total reps and time, most done first),
-  both ending in a **Total** card (sessions, reps, time). Old lines logged before v18 have the routine's name as the exercise.
+  marked **Did it**. It has its own tile on the **Sport menu** (**Log**, route `log`, `SportLogScreen`) with two views, both ending in a **Total** card (sessions, reps, time): **Recent** shows what was done, newest first: a gambler
+  exercise, a timer or jump rope workout, or a whole routine run as ONE line named after the routine ("Routine, 6 exercises"; 30
+  lines, "Show all"); **Per exercise** breaks routines up into their exercises and adds everything up per exercise (times done, total
+  reps and time), grouped in collapsible category cards like the Exercises screen (category from the exercise library by name,
+  its colour, "Other" for names not in the library such as Jump rope; categories alphabetical, Other last). Old lines logged before v18 have the routine's name as the exercise.
 - **Score screen** keeps only the summaries: `SportScoreSource` has **Sessions** (All sport / Interval timer / Jump rope /
   Routines / Gambler; Week / Month / Total; a routine run counts once) and **Time** (timer and jump rope only);
   `GoalsScoreSource` has **Weekly goals** (This week "2 / 3", In a row, Best). Weeks run Monday to Sunday; empty tables are left out.
@@ -432,6 +434,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 

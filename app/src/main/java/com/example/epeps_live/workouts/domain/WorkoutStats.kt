@@ -9,6 +9,20 @@ import java.time.LocalDate
 /** What was done with one exercise over time. */
 data class ExerciseTotal(val name: String, val times: Int, val reps: Int, val seconds: Int)
 
+/** One line of the Recent view: one gambler exercise, one timer or jump rope workout, or one whole routine run. */
+data class RecentEntry(
+    val key: String,
+    val date: LocalDate,
+    val title: String,
+    /** What it was: "Gambler", "Jump rope", "Interval timer", or "Routine, 6 exercises". */
+    val subtitle: String,
+    val reps: Int,
+    val seconds: Int,
+)
+
+/** The exercises of one category in the Per exercise view. */
+data class CategoryTotals(val category: String, val exercises: List<ExerciseTotal>)
+
 /** Everything together: sessions, and all reps and all time. */
 data class GrandTotal(val sessions: Int, val reps: Int, val seconds: Int)
 
@@ -63,6 +77,40 @@ object WorkoutStats {
     fun newestFirst(log: List<WorkoutLog>): List<WorkoutLog> =
         log.sortedWith(compareByDescending<WorkoutLog> { it.date }.thenByDescending { it.id })
 
+    /**
+     * The Recent view: a routine run is one line named after the routine (its exercises are only broken out in the Per
+     * exercise view); every other line stands for itself. Newest first.
+     */
+    fun recent(log: List<WorkoutLog>): List<RecentEntry> {
+        val runs = log.filter { it.session != 0L }.groupBy { it.session to it.kind }.values.map { lines ->
+            val first = lines.first()
+            RecentEntry(
+                key = "run-${first.session}-${first.kind.name}",
+                date = first.date,
+                title = first.routine.ifBlank { first.name },
+                subtitle = if (lines.size == 1) "Routine, 1 exercise" else "Routine, ${lines.size} exercises",
+                reps = lines.sumOf { it.reps },
+                seconds = lines.sumOf { it.seconds },
+            ) to lines.maxOf { it.id }
+        }
+        val singles = log.filter { it.session == 0L }.map {
+            RecentEntry(
+                key = "line-${it.id}", date = it.date, title = it.name.ifBlank { it.kind.label },
+                subtitle = it.kind.label, reps = it.reps, seconds = it.seconds,
+            ) to it.id
+        }
+        return (runs + singles).sortedWith(compareByDescending<Pair<RecentEntry, Long>> { it.first.date }.thenByDescending { it.second }).map { it.first }
+    }
+
+    const val OTHER = "Other"
+
+    /** The Per exercise view: the totals grouped by the exercise's category, alphabetical with Other last. */
+    fun totalsByCategory(log: List<WorkoutLog>, categoryOf: (String) -> String?): List<CategoryTotals> =
+        totalsPerExercise(log)
+            .groupBy { categoryOf(it.name)?.trim()?.takeIf { c -> c.isNotEmpty() } ?: OTHER }
+            .map { (category, exercises) -> CategoryTotals(category, exercises) }
+            .sortedWith(compareBy<CategoryTotals> { it.category == OTHER }.thenBy { it.category.lowercase() })
+
     /** Per exercise (names compared ignoring case): how often, total reps and total time. Most done first. */
     fun totalsPerExercise(log: List<WorkoutLog>): List<ExerciseTotal> =
         log.groupBy { it.name.trim().lowercase() }
@@ -86,3 +134,4 @@ object WorkoutStats {
         return if (minutes < 60) "$minutes min" else "${minutes / 60} h %02d min".format(minutes % 60)
     }
 }
+

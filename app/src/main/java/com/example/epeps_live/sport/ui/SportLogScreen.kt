@@ -19,6 +19,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import com.example.epeps_live.exercises.data.CategoryColorRepository
+import com.example.epeps_live.ui.CategoryCard
+import com.example.epeps_live.ui.ColorPickerDialog
+import com.example.epeps_live.workouts.domain.RecentEntry
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,6 +56,10 @@ fun SportLogScreen(viewModel: SportViewModel, onSelectTab: (String) -> Unit, onB
     val log by viewModel.log.collectAsStateWithLifecycle()
     var perExercise by rememberSaveable { mutableStateOf(false) }
     var showAll by rememberSaveable { mutableStateOf(false) }
+    val categoryOf by viewModel.categoryOf.collectAsStateWithLifecycle()
+    val colors by viewModel.categoryColors.collectAsStateWithLifecycle()
+    val expanded = remember { mutableStateMapOf<String, Boolean>() }
+    var pickingColorFor by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -82,12 +92,26 @@ fun SportLogScreen(viewModel: SportViewModel, onSelectTab: (String) -> Unit, onB
                     }
                 }
                 if (perExercise) {
-                    val totals = WorkoutStats.totalsPerExercise(entries)
-                    items(totals, key = { "total-" + it.name.lowercase() }) { TotalLine(it) }
+                    val groups = WorkoutStats.totalsByCategory(entries) { categoryOf[it.trim().lowercase()] }
+                    items(groups, key = { "category-" + it.category }) { group ->
+                        val open = expanded[group.category] == true
+                        CategoryCard(
+                            title = "${group.category} (${group.exercises.size})",
+                            colorIndex = CategoryColorRepository.lookup(colors, group.category),
+                            open = open,
+                            onToggle = { expanded[group.category] = !open },
+                            onPickColor = { pickingColorFor = group.category },
+                        ) {
+                            group.exercises.forEachIndexed { index, total ->
+                                if (index > 0) HorizontalDivider()
+                                TotalLine(total)
+                            }
+                        }
+                    }
                 } else {
-                    val newest = WorkoutStats.newestFirst(entries)
+                    val newest = WorkoutStats.recent(entries)
                     val shown = if (showAll) newest else newest.take(RECENT_LIMIT)
-                    items(shown, key = { "log-" + it.id }) { LogLine(it) }
+                    items(shown, key = { it.key }) { RecentLine(it) }
                     if (newest.size > RECENT_LIMIT) {
                         item {
                             TextButton(onClick = { showAll = !showAll }) {
@@ -99,29 +123,30 @@ fun SportLogScreen(viewModel: SportViewModel, onSelectTab: (String) -> Unit, onB
                 item { GrandTotalCard(entries) }
             }
         }
+        pickingColorFor?.let { category ->
+            ColorPickerDialog(
+                title = "Colour for $category",
+                selected = CategoryColorRepository.lookup(colors, category),
+                onPick = { viewModel.setCategoryColor(category, it); pickingColorFor = null },
+                onDismiss = { pickingColorFor = null },
+            )
+        }
     }
 }
 
-/** What one line did: "12 reps", "0:45", or "-" when neither is known. */
-private fun amount(entry: WorkoutLog): String = when {
-    entry.reps > 0 -> "${entry.reps} reps"
-    entry.seconds > 0 -> formatTime(entry.seconds)
-    else -> "-"
-}
-
 @Composable
-private fun LogLine(entry: WorkoutLog) {
+private fun RecentLine(entry: RecentEntry) {
     Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(entry.name.ifBlank { entry.kind.label }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                Text(entry.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 Text(
-                    entry.date.format(dateFormat) + if (entry.routine.isNotBlank()) "  |  ${entry.routine}" else "  |  ${entry.kind.label}",
+                    entry.date.format(dateFormat) + "  |  " + entry.subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(amount(entry), style = MaterialTheme.typography.bodyLarge)
+            Text(totalText(entry.reps, entry.seconds), style = MaterialTheme.typography.bodyLarge)
         }
         HorizontalDivider(Modifier.padding(top = 8.dp))
     }
@@ -129,7 +154,7 @@ private fun LogLine(entry: WorkoutLog) {
 
 @Composable
 private fun TotalLine(total: ExerciseTotal) {
-    Column {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(total.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
@@ -141,7 +166,6 @@ private fun TotalLine(total: ExerciseTotal) {
             }
             Text(totalText(total.reps, total.seconds), style = MaterialTheme.typography.bodyLarge)
         }
-        HorizontalDivider(Modifier.padding(top = 8.dp))
     }
 }
 
@@ -169,5 +193,6 @@ private fun GrandTotalCard(entries: List<WorkoutLog>) {
         }
     }
 }
+
 
 
