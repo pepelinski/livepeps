@@ -99,8 +99,8 @@ fun HabitsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 for ((mode, title) in listOf(HabitMode.DO to "Do", HabitMode.AVOID to "Avoid")) {
-                    // Shortest current streak first: the habits being struggled with are on top (ties stay in creation order).
-                    val section = list.filter { it.habit.mode == mode && !it.habit.archived }.sortedBy { it.stats.currentStreak }
+                    // Shortest current streak first: the habits being struggled with are on top (on equal streaks, today's unanswered ones first, then creation order).
+                    val section = list.filter { it.habit.mode == mode && !it.habit.archived }.sortedWith(compareBy({ it.stats.currentStreak }, { it.todayOutcome != null }))
                     if (section.isEmpty()) continue
                     item(key = "header_$title") { SectionHeader(title) }
                     items(section, key = { it.habit.id }) { item ->

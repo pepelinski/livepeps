@@ -274,7 +274,7 @@ One engine, two modes. A habit has a daily question with a yes/no answer.
 - **DO habit** ("Did you take a cold shower?"): yes = I did it.
 - **AVOID habit** ("Did you avoid Red Bull?"): yes = I avoided it; shown as "N days without".
 
-Habits are listed in two sections, Do and Avoid, each ordered by current streak, shortest first (so the ones being struggled with are on top; ties keep creation order). Tapping a habit opens its detail screen (stats grow there).
+Habits are listed in two sections, Do and Avoid, each ordered by current streak, shortest first (so the ones being struggled with are on top; on equal streaks the ones not yet answered today come first, then creation order). Tapping a habit opens its detail screen (stats grow there).
 
 ### Archive = "goal achieved", and delete
 - On the detail screen: **Goal achieved** archives the habit (`archived`, `archivedAt`). It leaves the Do/Avoid
@@ -401,5 +401,6 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
