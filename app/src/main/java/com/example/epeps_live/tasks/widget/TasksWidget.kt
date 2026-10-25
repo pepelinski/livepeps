@@ -3,12 +3,13 @@ package com.example.epeps_live.tasks.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.Button
+import androidx.glance.ButtonDefaults
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
 import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
@@ -18,11 +19,11 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
-import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -34,6 +35,7 @@ import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import com.example.epeps_live.MainActivity
 import com.example.epeps_live.data.AppDatabase
 import com.example.epeps_live.tasks.data.TaskRepository
@@ -46,23 +48,18 @@ import java.time.LocalDateTime
 
 private val TaskIdKey = ActionParameters.Key<Long>("task_id")
 
-private val background = ColorProvider(day = Color(0xFFFFFBFE), night = Color(0xFF1C1B1F))
-private val textColor = ColorProvider(day = Color(0xFF1C1B1F), night = Color(0xFFE6E1E5))
-private val subtleColor = ColorProvider(day = Color(0xFF49454F), night = Color(0xFFCAC4D0))
-private val overdueColor = ColorProvider(day = Color(0xFFB3261E), night = Color(0xFFF2B8B5))
-private val todayColor = ColorProvider(day = Color(0xFF6750A4), night = Color(0xFFD0BCFF))
-
 /**
- * The tasks widget: the most urgent recurring tasks, soonest due first, each with its due text and a Done button
- * that works without opening the app. Tapping a row opens the Tasks tab. It reads the database itself, so it
- * needs no running app, and is refreshed whenever a task changes, at midnight, and every half hour.
+ * The tasks widget: the most urgent recurring tasks that are switched on for the widget, soonest due first, each
+ * with how soon it is due (in hours under 72 hours) and a Done button that works without opening the app. Tapping
+ * a row opens the Tasks tab. It reads the database itself, so it needs no running app, and is refreshed whenever a
+ * task changes, at midnight, and every half hour. Colours come from the system's Material 3 theme, the same as the app.
  */
 class TasksWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext
         val tasks = withContext(Dispatchers.IO) { TaskRepository(AppDatabase.get(app).taskDao()).getAll() }
         val content = WidgetRows.build(tasks, LocalDateTime.now())
-        provideContent { WidgetBody(content) }
+        provideContent { GlanceTheme { WidgetBody(content) } }
     }
 }
 
@@ -70,7 +67,7 @@ class TasksWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = TasksWidget()
 }
 
-/** The Done button: marks the task done today, moves its reminders, and redraws the widget. */
+/** The Done button: marks the task done now, moves its reminders, and redraws the widget. */
 class CompleteTaskAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val taskId = parameters[TaskIdKey] ?: return
@@ -85,6 +82,7 @@ class CompleteTaskAction : ActionCallback {
 @Composable
 private fun WidgetBody(content: WidgetContent) {
     val context = LocalContext.current
+    val colors = GlanceTheme.colors
     val openTasks = actionStartActivity(
         Intent(context, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_DESTINATION, "tasks")
@@ -92,49 +90,70 @@ private fun WidgetBody(content: WidgetContent) {
     )
 
     Column(
-        modifier = GlanceModifier.fillMaxSize().background(background).cornerRadius(20.dp).padding(12.dp),
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .appWidgetBackground()
+            .background(colors.widgetBackground)
+            .cornerRadius(android.R.dimen.system_app_widget_background_radius)
+            .padding(14.dp),
     ) {
         Text(
             "Tasks",
             modifier = GlanceModifier.clickable(openTasks),
-            style = TextStyle(color = textColor, fontSize = 16.sp, fontWeight = FontWeight.Bold),
+            style = TextStyle(color = colors.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold),
         )
-        Spacer(GlanceModifier.height(6.dp))
+        Spacer(GlanceModifier.height(8.dp))
 
         if (content.rows.isEmpty()) {
             Text(
-                "No recurring tasks yet. Tap to add one.",
+                "Nothing to show. Tap to open your tasks.",
                 modifier = GlanceModifier.clickable(openTasks),
-                style = TextStyle(color = subtleColor, fontSize = 13.sp),
+                style = TextStyle(color = colors.onSurfaceVariant, fontSize = 13.sp),
             )
             return@Column
         }
 
         content.rows.forEach { row ->
-            Row(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(modifier = GlanceModifier.defaultWeight().clickable(openTasks)) {
-                    Text(row.name, maxLines = 1, style = TextStyle(color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Medium))
+                    Text(
+                        row.name,
+                        maxLines = 1,
+                        style = TextStyle(color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                    )
                     Text(
                         row.status,
                         maxLines = 1,
                         style = TextStyle(
                             color = when (row.urgency) {
-                                Urgency.OVERDUE -> overdueColor
-                                Urgency.TODAY -> todayColor
-                                else -> subtleColor
+                                Urgency.OVERDUE -> colors.error
+                                Urgency.TODAY -> colors.primary
+                                else -> colors.onSurfaceVariant
                             },
                             fontSize = 12.sp,
+                            fontWeight = if (row.urgency == Urgency.OVERDUE || row.urgency == Urgency.TODAY) FontWeight.Medium else FontWeight.Normal,
                         ),
                     )
                 }
                 Button(
                     text = "Done",
                     onClick = actionRunCallback<CompleteTaskAction>(actionParametersOf(TaskIdKey to row.taskId)),
+                    colors = ButtonDefaults.buttonColors(
+                        backgroundColor = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                    ),
                 )
             }
         }
         if (content.more > 0) {
-            Text("+${content.more} more", modifier = GlanceModifier.clickable(openTasks), style = TextStyle(color = subtleColor, fontSize = 12.sp))
+            Text(
+                "+${content.more} more",
+                modifier = GlanceModifier.clickable(openTasks),
+                style = TextStyle(color = colors.onSurfaceVariant, fontSize = 12.sp),
+            )
         }
     }
 }

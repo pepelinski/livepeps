@@ -55,6 +55,8 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     // Home-screen widgets written in the same Compose style as the app (the tasks widget).
     implementation(libs.androidx.glance.appwidget)
+    // The widget's colours: the same wallpaper-based Material 3 colours as the app, light and dark.
+    implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

@@ -128,8 +128,8 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
 4. Recurring tasks (**done**, see "Function 3: Recurring tasks"): chores and bills that fall due weekly, monthly or
    N days after the last time, with reminders before the due date and a home-screen widget.
 5. **To do: "N times per week" goals**, e.g. run 3 times a week. See below.
-6. **To do: training window timer** (a long countdown with a home-screen widget), e.g. "next training within 72 h".
-   See below.
+6. Training window timer ("next training within 72 h"): **mostly covered** by a Tasks entry counted in hours; the
+   remaining ideas (hour-based reminder steps) are listed below.
 7. Ideas, not committed: workout log feeding habits, strength progress, backup/export.
 
 ### To do: "N times per period" goals (not started; first noted 2026-10-20)
@@ -143,22 +143,16 @@ target was met. Not designed yet; things to settle when it is picked up:
   its own tab, whether it appears on the Score screen, and whether Sport logging could count a run later.
 - Reuse what exists: the task reminder scheduler and widget, the Score tables, and the calm, collapsed UI style.
 
-### To do: training window timer with a widget (not started, noted 2026-10-25)
-A second kind of timer, very different from the interval timer: a **long countdown in hours** that is started right
-after a training, for example after an endurance session a 72 h timer, as a reminder that the next training has to
-happen within at most that time. Not designed yet; things to settle when it is picked up:
-- **Widget**: it must be usable from the home screen without opening the app: show the time left (and whether it has
-  run out), and let one tap start the timer or restart it after a new training. The first widget (the tasks widget,
-  built with Jetpack Glance) already exists, so the library, the manifest wiring and the update hooks can be reused.
-- **Length**: chosen per start or saved per kind of training (e.g. endurance 72 h, strength 48 h); how many presets.
-- **Reminders**: notifications as it runs down (e.g. when 24 h and 6 h are left, and when it expires); each with its own
-  on/off, quiet by default style. Needs exact alarms like the habit reminders, re-created after reboot.
+### Training window timer (mostly covered by Tasks since 2026-10-25)
+The idea: a long countdown started right after a training, e.g. "next endurance training within 72 hours". It is now
+simply a task of the kind **After last done, in hours** (a task counts to the minute from the moment it is marked done,
+shows "due in 30 h" under 72 hours, has reminders, and sits on the widget). What is **not** built yet and may be wanted:
+- **Reminders in hours before the deadline** (e.g. 24 h and 6 h left, and when it runs out). Task reminders are steps in
+  *days* before the due date at a fixed time of day; an hour-based step needs a small extension of `TaskReminders`.
+- **Start from the widget**: the widget's Done button marks a task done (= restarts the 72 h), which already covers
+  "I trained, restart the timer". A separate widget for just one countdown was not built.
 - **Maybe also a minimum**: "not before X h" (recovery) as well as "within Y h"; ask the owner before adding it.
-- **Where it lives**: its own tab, or inside the Timer tab next to the interval timer.
-- **Overlap to decide**: it is a deadline counted from the last time something was done, which is the same idea as the
-  "recurring task counted from the last completion" (the "after last done" kind of task, which is built). Decide whether
-  this is simply a task whose due date is "last done + 72 h" with a different widget, or stays its own tool.
-- Starting it could later be tied to the sport log, so a logged training starts the countdown automatically.
+- Starting it could later be tied to the sport log, so a logged training restarts the countdown automatically.
 
 ## Navigation (implemented)
 - A bottom bar (`ui/MainBottomBar.kt`) with four tabs: **Habits**, **Timer**, **Sport**, **Tasks**. The **Sport** tab
@@ -174,34 +168,44 @@ happen within at most that time. Not designed yet; things to settle when it is p
 Chores, bills and other things that fall due on a repeating schedule. Decisions made with the owner: both fixed and
 counted-from-last schedules, chosen per task; a task **stays overdue until it is done**; reminders come as **adjustable
 steps before the due date**; and a **home-screen widget** so the app need not be opened. Own tab: **Tasks**.
-- **Data (database v11)**: `tasks` (name, kind, interval, unit, weekday, dayOfMonth, `dueDate`, `lastDone`, reminder
-  switch, reminder time, reminder steps as text "0,1"). `dueDate` is always the next due date; it stays in the past while
-  the task is overdue.
+- **Data (database v11, plus `dueMinutes` and `showInWidget` in v12)**: `tasks` (name, kind, interval, unit, weekday,
+  dayOfMonth, `dueDate` and `dueMinutes` = the due moment, `lastDone`, `showInWidget`, reminder switch, reminder time,
+  reminder steps as text "0,1"). The due moment is always the next one; it stays in the past while the task is overdue.
+  New and migrated tasks are due at 18:00 unless changed.
 - **Schedules** (`tasks/domain/TaskSchedule`, pure and unit tested):
   - *Weekly*: every N weeks on a weekday. *Monthly*: every N months on a day of the month (the last day in shorter
-    months). *After last done*: N days / weeks / months after the last time it was done.
+    months). *After last done*: N **hours**, days, weeks or months after the last time it was done.
   - Marking a fixed task done moves it to the next occurrence after the **later** of its due date and the day it was done:
     doing it early still uses up the occurrence it was early for, doing it late skips occurrences that already passed.
-    An after-last task starts counting again from the day it was done. "Done on another date" is supported.
-  - Changing the schedule of a task restarts it: the due date is worked out again from today (or from the chosen last
-    done date). The next due date can also be set by hand.
-- **Tasks tab**: every task soonest-due first (overdue on top) with how it repeats, "overdue by 2 days / due today /
-  due tomorrow / due in 5 days / due 8 Nov", and a Done button (filled when due soon, outlined when far off). Tap a task
-  to edit it: name, how it repeats (weekly / monthly / after last done) with only the controls that kind needs, next due
-  date, Mark done today, Done on another date, a collapsed **Reminders** card, Delete.
+    An after-last task starts counting again from the moment it was done: in hours to the minute (the due time of day
+    is then taken from that moment), in days / weeks / months from that day at the task's due time. "Done on another
+    date" is supported (it uses the current time of day).
+  - Changing the schedule of a task restarts it: the due moment is worked out again from now (or from the chosen last
+    done date). The next due date can be set by hand, and the time of day separately ("Change date" / "Change time").
+- **Hours instead of days** (`TaskText.due`, used on the Tasks list, the editor, the reminder notification and the
+  widget): under an hour "due in 25 min" / "overdue by 25 min"; up to 72 hours "due in 30 h" / "overdue by 5 h" (rounded
+  down; exactly 72 h still reads as hours); beyond that "due in 5 days", "overdue by 4 days", and a date from two weeks
+  away. The Tasks screen refreshes its clock twice a minute; the widget at least every 30 minutes, so its hours can lag
+  by up to half an hour.
+- **Tasks tab**: every task soonest-due first (overdue on top) with how it repeats, the due text above, and a Done button
+  (filled when due soon, outlined when far off). Tap a task to edit it: name, how it repeats (weekly / monthly / after
+  last done, with Hours / Days / Weeks / Months) with only the controls that kind needs, next due date and time, a collapsed
+  **Reminders** card, a **Show on the widget** switch, Mark done today, Done on another date, Delete.
 - **Reminders** (`tasks/reminders`): per task an on/off switch, a time of day and any of the steps *on the day*, *1, 2, 3
   days before*, *1 week before*, *2 weeks before*. One exact alarm per task for its next step (`TaskReminders.next`); the
   notification shows the task and how soon it is due, with a **Done** button that completes it from the shade. An overdue
   task gets no further reminders (it is shown as overdue in the list and on the widget). The receiver re-checks that today
   really is one of the task's reminder days. Alarms are re-created after reboot, update and time changes
   (`SystemEventsReceiver`) and at every app start.
-- **Widget** (`tasks/widget`, built with **Jetpack Glance 1.2.0**, the one dependency added for it: it lets the widget be
+- **Widget** (`tasks/widget`, built with **Jetpack Glance 1.2.0** and `glance-material3`: Glance lets the widget be
   written in the same Compose style as the app and handles refreshing and button actions, where the plain RemoteViews
-  route needs XML layouts and a list service). It shows up to five tasks, soonest due first, each with its due text and
-  a **Done** button that works without opening the app; tapping a row opens the Tasks tab; "+N more" when there are more.
-  It reads the database itself, and is refreshed when a task changes, at midnight (`DATE_CHANGED`) and every 30 minutes.
-  `WidgetRows` (pure, tested) prepares the rows. To use it: long-press the home screen, Widgets, choose the app's
-  "Tasks" widget. It has not been seen on a screen yet (the phone was locked during the build session).
+  route needs XML layouts and a list service; the Material 3 part gives it the app's wallpaper-based colours, light and
+  dark). It shows up to five tasks that have **Show on the widget** switched on, soonest due first, each with its due
+  text (hours under 72 h) and a soft-coloured **Done** button that works without opening the app; tapping a row opens
+  the Tasks tab; "+N more" when there are more. It reads the database itself, and is refreshed when a task changes, at
+  midnight (`DATE_CHANGED`) and every 30 minutes. `WidgetRows` (pure, tested) prepares the rows. To use it: long-press the
+  home screen, Widgets, choose the app's "Tasks" widget. The owner placed it and did not like the first look; the look was
+  reworked (theme colours, rounded system corners, quieter buttons) and has not been reviewed by the owner yet.
 - **Not built**: repeating nudges while overdue, notes on a task, completion history.
 
 ## Function 2: Interval timer (implemented, package `timer`)
@@ -321,10 +325,10 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 11 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 12 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
-    spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`).
+    spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`, 11 to 12 added `tasks.dueMinutes` and `tasks.showInWidget`).
     Exported schemas are in `app/schemas` and must be committed with every schema change. New non-null columns
     need `@ColumnInfo(defaultValue = ...)` for auto-migration.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`
