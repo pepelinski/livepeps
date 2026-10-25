@@ -51,12 +51,17 @@ abstract class WorkoutDao {
     @Query("DELETE FROM workout_log WHERE id = :id")
     abstract suspend fun delete(id: Long)
 
+    @Query("DELETE FROM workout_log WHERE id IN (:ids)")
+    abstract suspend fun deleteAll(ids: List<Long>)
+
     @Query("SELECT * FROM workout_log ORDER BY date DESC, id DESC")
     abstract fun observeAll(): Flow<List<WorkoutLog>>
 }
 
 class WorkoutRepository(private val dao: WorkoutDao) {
     fun observeAll(): Flow<List<WorkoutLog>> = dao.observeAll()
+
+    suspend fun delete(ids: List<Long>) = dao.deleteAll(ids)
 
     suspend fun log(kind: WorkoutKind, name: String, seconds: Int, reps: Int = 0, date: LocalDate = LocalDate.now()) {
         dao.insert(WorkoutLog(date = date, kind = kind, name = name, seconds = seconds, reps = reps))
@@ -102,5 +107,6 @@ class WorkoutRepository(private val dao: WorkoutDao) {
 
 /** An exercise done inside a routine: [seconds] for a timed one, [reps] for a reps one. */
 data class LoggedExercise(val name: String, val reps: Int, val seconds: Int)
+
 
 

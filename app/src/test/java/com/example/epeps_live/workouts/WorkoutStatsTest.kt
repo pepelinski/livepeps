@@ -102,6 +102,8 @@ class WorkoutStatsTest {
         assertEquals("Routine, 3 exercises", entries.last().subtitle)
         assertEquals(90, entries.last().seconds)
         assertEquals("Gambler", entries.first().subtitle)
+        assertEquals(listOf(1L, 2L, 3L), entries.last().lineIds) // deleting the run removes every exercise line
+        assertEquals(listOf(4L), entries.first().lineIds)
     }
 
     @Test
@@ -127,6 +129,7 @@ class WorkoutStatsTest {
         assertEquals("1 h 05 min", WorkoutStats.duration(65 * 60))
     }
 }
+
 
 
 

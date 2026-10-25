@@ -1,5 +1,6 @@
 ﻿package com.example.epeps_live.sport.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,6 +62,7 @@ fun SportLogScreen(viewModel: SportViewModel, onSelectTab: (String) -> Unit, onB
     val colors by viewModel.categoryColors.collectAsStateWithLifecycle()
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     var pickingColorFor by remember { mutableStateOf<String?>(null) }
+    var deleting by remember { mutableStateOf<RecentEntry?>(null) }
 
     Scaffold(
         topBar = {
@@ -111,7 +114,7 @@ fun SportLogScreen(viewModel: SportViewModel, onSelectTab: (String) -> Unit, onB
                 } else {
                     val newest = WorkoutStats.recent(entries)
                     val shown = if (showAll) newest else newest.take(RECENT_LIMIT)
-                    items(shown, key = { it.key }) { RecentLine(it) }
+                    items(shown, key = { it.key }) { RecentLine(it) { deleting = it } }
                     if (newest.size > RECENT_LIMIT) {
                         item {
                             TextButton(onClick = { showAll = !showAll }) {
@@ -122,6 +125,15 @@ fun SportLogScreen(viewModel: SportViewModel, onSelectTab: (String) -> Unit, onB
                 }
                 item { GrandTotalCard(entries) }
             }
+        }
+        deleting?.let { entry ->
+            AlertDialog(
+                onDismissRequest = { deleting = null },
+                title = { Text("Delete this entry?") },
+                text = { Text("${entry.title} (${entry.date.format(dateFormat)}) is removed from the log and from the totals.") },
+                confirmButton = { TextButton(onClick = { viewModel.delete(entry.lineIds); deleting = null }) { Text("Delete") } },
+                dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            )
         }
         pickingColorFor?.let { category ->
             ColorPickerDialog(
@@ -135,8 +147,8 @@ fun SportLogScreen(viewModel: SportViewModel, onSelectTab: (String) -> Unit, onB
 }
 
 @Composable
-private fun RecentLine(entry: RecentEntry) {
-    Column {
+private fun RecentLine(entry: RecentEntry, onClick: () -> Unit) {
+    Column(Modifier.clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(entry.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
@@ -193,6 +205,7 @@ private fun GrandTotalCard(entries: List<WorkoutLog>) {
         }
     }
 }
+
 
 
 

@@ -19,8 +19,10 @@ class SportViewModel(app: Application) : AndroidViewModel(app) {
     private val database = AppDatabase.get(app)
     private val colors = CategoryColorRepository(database.categoryColorDao())
 
+    private val workouts = WorkoutRepository(database.workoutDao())
+
     val log: StateFlow<List<WorkoutLog>?> =
-        WorkoutRepository(database.workoutDao()).observeAll()
+        workouts.observeAll()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Exercise name (lower case) to its category in the library. */
@@ -32,7 +34,13 @@ class SportViewModel(app: Application) : AndroidViewModel(app) {
     val categoryColors: StateFlow<Map<String, Int>> =
         colors.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
+    /** Removes an entry from the log: all the lines it stands for, so it also leaves the totals. */
+    fun delete(lineIds: List<Long>) {
+        viewModelScope.launch { workouts.delete(lineIds) }
+    }
+
     fun setCategoryColor(category: String, colorIndex: Int) {
         viewModelScope.launch { colors.set(category, colorIndex) }
     }
 }
+

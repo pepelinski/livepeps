@@ -18,6 +18,8 @@ data class RecentEntry(
     val subtitle: String,
     val reps: Int,
     val seconds: Int,
+    /** The log lines this entry stands for (a routine run has one per exercise), so it can be deleted. */
+    val lineIds: List<Long>,
 )
 
 /** The exercises of one category in the Per exercise view. */
@@ -91,12 +93,13 @@ object WorkoutStats {
                 subtitle = if (lines.size == 1) "Routine, 1 exercise" else "Routine, ${lines.size} exercises",
                 reps = lines.sumOf { it.reps },
                 seconds = lines.sumOf { it.seconds },
+                lineIds = lines.map { it.id },
             ) to lines.maxOf { it.id }
         }
         val singles = log.filter { it.session == 0L }.map {
             RecentEntry(
                 key = "line-${it.id}", date = it.date, title = it.name.ifBlank { it.kind.label },
-                subtitle = it.kind.label, reps = it.reps, seconds = it.seconds,
+                subtitle = it.kind.label, reps = it.reps, seconds = it.seconds, lineIds = listOf(it.id),
             ) to it.id
         }
         return (runs + singles).sortedWith(compareByDescending<Pair<RecentEntry, Long>> { it.first.date }.thenByDescending { it.second }).map { it.first }
@@ -134,4 +137,5 @@ object WorkoutStats {
         return if (minutes < 60) "$minutes min" else "${minutes / 60} h %02d min".format(minutes % 60)
     }
 }
+
 

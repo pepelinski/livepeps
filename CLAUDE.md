@@ -406,7 +406,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
   routine is stepped through to Finish (one line per exercise, `WorkoutRepository.logRoutine`) and when a gambler result is
   marked **Did it**. It has its own tile on the **Sport menu** (**Log**, route `log`, `SportLogScreen`) with two views, both ending in a **Total** card (sessions, reps, time): **Recent** shows what was done, newest first: a gambler
   exercise, a timer or jump rope workout, or a whole routine run as ONE line named after the routine ("Routine, 6 exercises"; 30
-  lines, "Show all"); **Per exercise** breaks routines up into their exercises and adds everything up per exercise (times done, total
+  lines, "Show all"); tap an entry to delete it (a routine run removes all its exercise lines, so it also leaves the totals); **Per exercise** breaks routines up into their exercises and adds everything up per exercise (times done, total
   reps and time), grouped in collapsible category cards like the Exercises screen (category from the exercise library by name,
   its colour, "Other" for names not in the library such as Jump rope; categories alphabetical, Other last). Old lines logged before v18 have the routine's name as the exercise.
 - **Score screen** keeps only the summaries: `SportScoreSource` has **Sessions** (All sport / Interval timer / Jump rope /
@@ -434,6 +434,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 
