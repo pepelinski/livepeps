@@ -3,7 +3,9 @@ package com.example.epeps_live.tasks.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.glance.appwidget.updateAll
 import com.example.epeps_live.data.AppDatabase
+import com.example.epeps_live.tasks.widget.TasksWidget
 import com.example.epeps_live.tasks.data.TaskRepository
 import com.example.epeps_live.tasks.domain.TaskReminders
 import com.example.epeps_live.tasks.domain.TaskText
@@ -43,6 +45,7 @@ class TaskReceiver : BroadcastReceiver() {
                     ACTION_DONE -> {
                         TaskNotifications.dismiss(app, taskId)
                         repository.markDone(taskId, LocalDate.now())?.let(scheduler::schedule)
+                        TasksWidget().updateAll(app)
                     }
                 }
             } finally {

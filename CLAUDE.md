@@ -13,6 +13,7 @@ function in its own package so new ones can be added without touching existing o
 - Single Activity, ViewModel per screen, repository in front of Room
 - minSdk 33, targetSdk 37 (only the owner's Pixel matters; 33 gives java.time and POST_NOTIFICATIONS)
 - Navigation Compose (string routes, NavHost in MainActivity)
+- Jetpack Glance (`glance-appwidget`) for home-screen widgets, currently the tasks widget
 - Windows dev machine; build with `.\gradlew.bat assembleDebug`
 
 ## Working rules
@@ -20,7 +21,7 @@ function in its own package so new ones can be added without touching existing o
 - **Commit after every development step**, once it builds and the tests pass, with a message saying what changed
   and why. Never leave a working feature uncommitted at the end of a session, so going back is always easy.
   Milestones are tagged (`m1-habits-core`, `m2-habit-tracker-complete`, `m3-interval-timer`, `m4-sport`,
-  `m5-sport-menu-and-content`; next `m6-...`).
+  `m5-sport-menu-and-content`, `m6-recurring-tasks`; next `m7-...`).
   The repository is local only for now (branch `main`, no remote). Do not rewrite history.
 - Do not add dependencies or permissions without saying why.
 - Bare bones first. Anything marked "Later" below is not to be built yet.
@@ -124,60 +125,84 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
 3. Sport (**done**, see "Sport side"): **exercise library**, simple **routines** (ordered exercises, incl. stretch
    routines, stepped through on their own screen) and the **workout gambler** (random exercise + amount from the
    library, optional filters, spin again).
-4. **To do: non-daily goals and recurring tasks ("routine tool")**: e.g. run 3 times a week, or a chore that needs
-   doing every week or month. See below.
-5. **To do: training window timer** (a long countdown with a home-screen widget), e.g. "next training within 72 h".
+4. Recurring tasks (**done**, see "Function 3: Recurring tasks"): chores and bills that fall due weekly, monthly or
+   N days after the last time, with reminders before the due date and a home-screen widget.
+5. **To do: "N times per week" goals**, e.g. run 3 times a week. See below.
+6. **To do: training window timer** (a long countdown with a home-screen widget), e.g. "next training within 72 h".
    See below.
-6. Ideas, not committed: workout log feeding habits, strength progress, backup/export.
+7. Ideas, not committed: workout log feeding habits, strength progress, backup/export.
 
-### To do: non-daily goals and recurring tasks (not started; first noted 2026-10-20, extended 2026-10-25)
-Some things the owner wants to track are not daily. They do **not** fit the habit tracker as built: there a day
-with no "yes" is a day that counts, and every day has a question. For these, a day without the thing is normal, and
-what matters is the longer period. So this needs its own tool and its own tab, not an extra option on habits.
-There are two flavours; decide whether they are one tool with two kinds (like habits have Do and Avoid) or two tools:
-1. **Frequency goal**: do something N times per period, e.g. "run 3x per week". Progress is a count within the period
-   (2 of 3 this week) and a streak of periods in which the target was met.
-2. **Recurring task**: something that must be done once every week or every month, e.g. a chore or a bill. It becomes
-   due on a cadence, stays visible until done, and can be overdue. Done means the next due date moves forward.
-
-Not designed yet; things to settle when it is picked up:
-- The cadence: weekly or monthly (maybe custom), on a fixed day (e.g. every Saturday, the 1st of the month) or counted
-  from the last time it was done (e.g. 30 days after the last completion).
-- How a completion is logged (tap "done"), whether it can be done late or ahead, and what happens when it is skipped.
-- What it shows: for goals the progress of the current period; for tasks what is due, due soon and overdue.
-- Reminders suited to it: not a fixed daily question but e.g. a nudge when a task falls due, or when a weekly target
-  is at risk late in the week.
-- Whether it also appears as a table on the Score screen, and whether it can link to Sport logging later (a logged run
-  counting as a completion).
-- Reuse what exists: the reminder scheduler, the review idea, the Score tables, and the same calm, collapsed UI style.
+### To do: "N times per period" goals (not started; first noted 2026-10-20)
+Something the owner wants to do a number of times per period, e.g. "run 3x per week". It does **not** fit the habit
+tracker (a day without a run is normal, only the weekly count matters) and it is not a recurring task (nothing falls
+due on a date). Progress is a count within the current period (2 of 3 this week) and a streak of periods in which the
+target was met. Not designed yet; things to settle when it is picked up:
+- The period (week, maybe month) and how a completion is logged (tap "done today"; can it be logged for another day).
+- A nudge only when the target is at risk late in the period, instead of a fixed daily question.
+- Whether it lives inside the Tasks tab as a second kind of item (the due-date engine and widget already exist) or in
+  its own tab, whether it appears on the Score screen, and whether Sport logging could count a run later.
+- Reuse what exists: the task reminder scheduler and widget, the Score tables, and the calm, collapsed UI style.
 
 ### To do: training window timer with a widget (not started, noted 2026-10-25)
 A second kind of timer, very different from the interval timer: a **long countdown in hours** that is started right
 after a training, for example after an endurance session a 72 h timer, as a reminder that the next training has to
 happen within at most that time. Not designed yet; things to settle when it is picked up:
 - **Widget**: it must be usable from the home screen without opening the app: show the time left (and whether it has
-  run out), and let one tap start the timer or restart it after a new training. This needs the first home-screen widget
-  in the app, which means choosing between the Jetpack Glance library (a new dependency, to be justified when added)
-  and a plain `AppWidgetProvider` with `RemoteViews`.
+  run out), and let one tap start the timer or restart it after a new training. The first widget (the tasks widget,
+  built with Jetpack Glance) already exists, so the library, the manifest wiring and the update hooks can be reused.
 - **Length**: chosen per start or saved per kind of training (e.g. endurance 72 h, strength 48 h); how many presets.
 - **Reminders**: notifications as it runs down (e.g. when 24 h and 6 h are left, and when it expires); each with its own
   on/off, quiet by default style. Needs exact alarms like the habit reminders, re-created after reboot.
 - **Maybe also a minimum**: "not before X h" (recovery) as well as "within Y h"; ask the owner before adding it.
 - **Where it lives**: its own tab, or inside the Timer tab next to the interval timer.
 - **Overlap to decide**: it is a deadline counted from the last time something was done, which is the same idea as the
-  "recurring task counted from the last completion" under non-daily goals. Decide whether both share one engine
-  (a task whose due date is "last done + 72 h") with the widget as an extra, or stay two tools.
+  "recurring task counted from the last completion" (the "after last done" kind of task, which is built). Decide whether
+  this is simply a task whose due date is "last done + 72 h" with a different widget, or stays its own tool.
 - Starting it could later be tied to the sport log, so a logged training starts the countdown automatically.
 
 ## Navigation (implemented)
-- A bottom bar (`ui/MainBottomBar.kt`) with three tabs: **Habits**, **Timer**, **Sport**. The **Sport** tab opens a menu
-  (`sport/ui/SportScreen`, three cards) leading to **Routines**, **Gambler** and **Exercises**; each of those has a
-  Back button to the menu and keeps the Sport tab highlighted. Tapping the Sport tab while inside one of them returns
-  to the menu (handled in `MainActivity.goToTab`). The interval timer keeps its own tab. This leaves room for two more
-  tabs (the bar holds five at most). A new function adds an item to the bar and a route in `MainActivity`.
+- A bottom bar (`ui/MainBottomBar.kt`) with four tabs: **Habits**, **Timer**, **Sport**, **Tasks**. The **Sport** tab
+  opens a menu (`sport/ui/SportScreen`, three cards) leading to **Routines**, **Gambler** and **Exercises**; each of
+  those has a Back button to the menu and keeps the Sport tab highlighted. Tapping the Sport tab while inside one of
+  them returns to the menu (handled in `MainActivity.goToTab`). The interval timer keeps its own tab. One slot is left
+  (the bar holds five at most). A new function adds an item to the bar and a route in `MainActivity`.
   Tab icons are small vector drawables, no icon library.
 - Notifications open screens through the intent extra `MainActivity.EXTRA_DESTINATION` (a route such as `review` or
   `timer/run`); the activity navigates there once.
+
+## Function 3: Recurring tasks (implemented 2026-10-25, package `tasks`)
+Chores, bills and other things that fall due on a repeating schedule. Decisions made with the owner: both fixed and
+counted-from-last schedules, chosen per task; a task **stays overdue until it is done**; reminders come as **adjustable
+steps before the due date**; and a **home-screen widget** so the app need not be opened. Own tab: **Tasks**.
+- **Data (database v11)**: `tasks` (name, kind, interval, unit, weekday, dayOfMonth, `dueDate`, `lastDone`, reminder
+  switch, reminder time, reminder steps as text "0,1"). `dueDate` is always the next due date; it stays in the past while
+  the task is overdue.
+- **Schedules** (`tasks/domain/TaskSchedule`, pure and unit tested):
+  - *Weekly*: every N weeks on a weekday. *Monthly*: every N months on a day of the month (the last day in shorter
+    months). *After last done*: N days / weeks / months after the last time it was done.
+  - Marking a fixed task done moves it to the next occurrence after the **later** of its due date and the day it was done:
+    doing it early still uses up the occurrence it was early for, doing it late skips occurrences that already passed.
+    An after-last task starts counting again from the day it was done. "Done on another date" is supported.
+  - Changing the schedule of a task restarts it: the due date is worked out again from today (or from the chosen last
+    done date). The next due date can also be set by hand.
+- **Tasks tab**: every task soonest-due first (overdue on top) with how it repeats, "overdue by 2 days / due today /
+  due tomorrow / due in 5 days / due 8 Nov", and a Done button (filled when due soon, outlined when far off). Tap a task
+  to edit it: name, how it repeats (weekly / monthly / after last done) with only the controls that kind needs, next due
+  date, Mark done today, Done on another date, a collapsed **Reminders** card, Delete.
+- **Reminders** (`tasks/reminders`): per task an on/off switch, a time of day and any of the steps *on the day*, *1, 2, 3
+  days before*, *1 week before*, *2 weeks before*. One exact alarm per task for its next step (`TaskReminders.next`); the
+  notification shows the task and how soon it is due, with a **Done** button that completes it from the shade. An overdue
+  task gets no further reminders (it is shown as overdue in the list and on the widget). The receiver re-checks that today
+  really is one of the task's reminder days. Alarms are re-created after reboot, update and time changes
+  (`SystemEventsReceiver`) and at every app start.
+- **Widget** (`tasks/widget`, built with **Jetpack Glance 1.2.0**, the one dependency added for it: it lets the widget be
+  written in the same Compose style as the app and handles refreshing and button actions, where the plain RemoteViews
+  route needs XML layouts and a list service). It shows up to five tasks, soonest due first, each with its due text and
+  a **Done** button that works without opening the app; tapping a row opens the Tasks tab; "+N more" when there are more.
+  It reads the database itself, and is refreshed when a task changes, at midnight (`DATE_CHANGED`) and every 30 minutes.
+  `WidgetRows` (pure, tested) prepares the rows. To use it: long-press the home screen, Widgets, choose the app's
+  "Tasks" widget. It has not been seen on a screen yet (the phone was locked during the build session).
+- **Not built**: repeating nudges while overdue, notes on a task, completion history.
 
 ## Function 2: Interval timer (implemented, package `timer`)
 - **Layout of the Timer tab**: the timer form on top, then the global alert switches, **Start**, and below that two
@@ -296,10 +321,10 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 10 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 11 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
-    spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`).
+    spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`).
     Exported schemas are in `app/schemas` and must be committed with every schema change. New non-null columns
     need `@ColumnInfo(defaultValue = ...)` for auto-migration.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`

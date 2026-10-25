@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">epeps_live</string>
+    <string name="tasks_widget_description">Your most urgent recurring tasks, with a Done button</string>
 </resources>

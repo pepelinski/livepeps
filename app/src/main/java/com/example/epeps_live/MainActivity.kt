@@ -40,6 +40,8 @@ import com.example.epeps_live.sport.ui.SportScreen
 import com.example.epeps_live.tasks.data.TaskRepository
 import com.example.epeps_live.tasks.reminders.TaskReminderScheduler
 import com.example.epeps_live.tasks.ui.TaskEditorScreen
+import com.example.epeps_live.tasks.widget.TasksWidget
+import androidx.glance.appwidget.updateAll
 import com.example.epeps_live.tasks.ui.TasksScreen
 import com.example.epeps_live.tasks.ui.TasksViewModel
 import com.example.epeps_live.score.ScoreViewModel
@@ -64,6 +66,7 @@ class MainActivity : ComponentActivity() {
             StarterContentLoader(database).applyPending()
             // Safety net: every task with reminders on has its next alarm, whatever happened since the last start.
             TaskReminderScheduler(applicationContext).rescheduleAll(TaskRepository(database.taskDao()).getAll())
+            TasksWidget().updateAll(applicationContext)
         }
         // After a rotation the same intent is delivered again; only act on a fresh launch.
         if (savedInstanceState == null) pendingDestination = intent.getStringExtra(EXTRA_DESTINATION)
