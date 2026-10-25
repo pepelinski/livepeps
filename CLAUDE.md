@@ -182,11 +182,16 @@ steps before the due date**; and a **home-screen widget** so the app need not be
     date" is supported (it uses the current time of day).
   - Changing the schedule of a task restarts it: the due moment is worked out again from now (or from the chosen last
     done date). The next due date can be set by hand, and the time of day separately ("Change date" / "Change time").
-- **Hours instead of days** (`TaskText.due`, used on the Tasks list, the editor, the reminder notification and the
-  widget): under an hour "due in 25 min" / "overdue by 25 min"; up to 72 hours "due in 30 h" / "overdue by 5 h" (rounded
-  down; exactly 72 h still reads as hours); beyond that "due in 5 days", "overdue by 4 days", and a date from two weeks
-  away. The Tasks screen refreshes its clock twice a minute; the widget at least every 30 minutes, so its hours can lag
-  by up to half an hour.
+- **Hours instead of days** (`TaskText.due`, used on the Tasks list, the editor and the widget): the short form without
+  "due in" (the colour already says what it is): under an hour "25 min"; up to 72 hours "30 h" (rounded down; exactly
+  72 h still reads as hours); beyond that "5 days", and a date from two weeks away ("8 Nov"); overdue is "overdue by
+  5 h" / "overdue by 4 days". The reminder notification uses the full sentence (`TaskText.dueSentence`: "Due in 30 h",
+  "Overdue by 5 h") because a bare "30 h" on a lock screen would be cryptic. The Tasks screen refreshes its clock twice
+  a minute; the widget at least every 30 minutes, so its hours can lag by up to half an hour.
+- **Colour states** (`TaskText.urgency`, `tasks/ui/UrgencyPalette`, shared by the app and the widget): **green** while
+  there is time, **amber** in the last 24 hours before it is due, **red** (theme error colour) once overdue. Shown as a
+  coloured bar at the start of each task and as the colour of the status text; the Done button is filled when amber or
+  red and outlined when green.
 - **Tasks tab**: every task soonest-due first (overdue on top) with how it repeats, the due text above, and a Done button
   (filled when due soon, outlined when far off). Tap a task to edit it: name, how it repeats (weekly / monthly / after
   last done, with Hours / Days / Weeks / Months) with only the controls that kind needs, next due date and time, a collapsed
@@ -200,9 +205,10 @@ steps before the due date**; and a **home-screen widget** so the app need not be
 - **Widget** (`tasks/widget`, built with **Jetpack Glance 1.2.0** and `glance-material3`: Glance lets the widget be
   written in the same Compose style as the app and handles refreshing and button actions, where the plain RemoteViews
   route needs XML layouts and a list service; the Material 3 part gives it the app's wallpaper-based colours, light and
-  dark). It shows up to five tasks that have **Show on the widget** switched on, soonest due first, each with its due
-  text (hours under 72 h) and a soft-coloured **Done** button that works without opening the app; tapping a row opens
-  the Tasks tab; "+N more" when there are more. It reads the database itself, and is refreshed when a task changes, at
+  dark). It has **no title**, to stay clean. It shows up to five tasks that have **Show on the widget** switched on,
+  soonest due first, each with a coloured bar (green / amber / red), its short due text in the same colour, and a
+  soft-coloured **Done** button that works without opening the app; tapping a row opens the Tasks tab; "+N more" when
+  there are more. It reads the database itself, and is refreshed when a task changes, at
   midnight (`DATE_CHANGED`) and every 30 minutes. `WidgetRows` (pure, tested) prepares the rows. To use it: long-press the
   home screen, Widgets, choose the app's "Tasks" widget. The owner placed it and did not like the first look; the look was
   reworked (theme colours, rounded system corners, quieter buttons) and has not been reviewed by the owner yet.

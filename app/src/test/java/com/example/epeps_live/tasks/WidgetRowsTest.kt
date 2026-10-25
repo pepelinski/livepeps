@@ -6,7 +6,6 @@ import com.example.epeps_live.tasks.widget.WidgetRows
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 import java.time.LocalDateTime
 
 class WidgetRowsTest {
@@ -29,7 +28,15 @@ class WidgetRowsTest {
     fun rowsAreSortedSoonestFirst_overdueOnTop() {
         val content = WidgetRows.build(listOf(task(1, "later", 9), task(2, "overdue", -3), task(3, "today", 0)), now)
         assertEquals(listOf("overdue", "today", "later"), content.rows.map { it.name })
-        assertEquals(listOf(Urgency.OVERDUE, Urgency.TODAY, Urgency.LATER), content.rows.map { it.urgency })
+    }
+
+    @Test
+    fun urgencyGivesTheColour_redAmberGreen() {
+        val content = WidgetRows.build(
+            listOf(task(1, "missed", -1), task(2, "tonight", 0, hour = 18), task(3, "next week", 7)),
+            now,
+        )
+        assertEquals(listOf(Urgency.OVERDUE, Urgency.SOON, Urgency.LATER), content.rows.map { it.urgency })
     }
 
     @Test
@@ -39,12 +46,12 @@ class WidgetRowsTest {
     }
 
     @Test
-    fun statusCountsHoursUnder72Hours_andDaysBeyond() {
+    fun statusIsShortAndCountsHoursUnder72Hours() {
         val content = WidgetRows.build(
             listOf(task(1, "soon", 0, hour = 18), task(2, "tomorrow", 1, hour = 12), task(3, "far", 6, hour = 12)),
             now,
         )
-        assertEquals(listOf("due in 6 h", "due in 24 h", "due in 6 days"), content.rows.map { it.status })
+        assertEquals(listOf("6 h", "24 h", "6 days"), content.rows.map { it.status })
     }
 
     @Test
@@ -81,7 +88,4 @@ class WidgetRowsTest {
     fun aBlankNameStillShowsSomething() {
         assertEquals("Task", WidgetRows.build(listOf(task(1, "", 1)), now).rows.single().name)
     }
-
-    @Suppress("unused")
-    private val keepImport: LocalDate = today
 }

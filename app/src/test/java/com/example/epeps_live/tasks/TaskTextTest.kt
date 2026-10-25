@@ -17,77 +17,98 @@ class TaskTextTest {
     private val en = Locale.ENGLISH
 
     private fun due(offsetMinutes: Long) = TaskText.due(now.plusMinutes(offsetMinutes), now, en)
+    private fun sentence(offsetMinutes: Long) = TaskText.dueSentence(now.plusMinutes(offsetMinutes), now, en)
     private fun hours(h: Long) = h * 60
 
-    // ---- under an hour: minutes ----
+    // ---- short form: no "due in" ----
 
     @Test
-    fun dueText_underAnHourCountsMinutes() {
-        assertEquals("due now", due(0))
-        assertEquals("due in 25 min", due(25))
-        assertEquals("due in 59 min", due(59))
+    fun shortForm_underAnHourCountsMinutes() {
+        assertEquals("now", due(0))
+        assertEquals("25 min", due(25))
+        assertEquals("59 min", due(59))
         assertEquals("overdue by 25 min", due(-25))
     }
 
-    // ---- under 72 hours: hours ----
-
     @Test
-    fun dueText_under72HoursCountsHours() {
-        assertEquals("due in 1 h", due(60))
-        assertEquals("due in 5 h", due(hours(5)))
-        assertEquals("due in 30 h", due(hours(30)))
-        assertEquals("due in 71 h", due(hours(72) - 1))
+    fun shortForm_under72HoursCountsHours() {
+        assertEquals("1 h", due(60))
+        assertEquals("5 h", due(hours(5)))
+        assertEquals("30 h", due(hours(30)))
+        assertEquals("71 h", due(hours(72) - 1))
         assertEquals("overdue by 1 h", due(-60))
         assertEquals("overdue by 5 h", due(-hours(5)))
         assertEquals("overdue by 71 h", due(-(hours(72) - 1)))
     }
 
     @Test
-    fun dueText_exactly72HoursStillReadsAsHours() {
+    fun shortForm_hoursAreRoundedDown() {
+        assertEquals("2 h", due(hours(2) + 59))
+        assertEquals("overdue by 2 h", due(-(hours(2) + 59)))
+    }
+
+    @Test
+    fun shortForm_exactly72HoursStillReadsAsHours() {
         // a task set to "72 hours" must not say "3 days" in the first minute
-        assertEquals("due in 72 h", due(hours(72)))
-        assertEquals("due in 72 h", due(hours(72) + 30))
+        assertEquals("72 h", due(hours(72)))
+        assertEquals("72 h", due(hours(72) + 30))
         assertEquals("overdue by 72 h", due(-hours(72)))
     }
 
     @Test
-    fun dueText_hoursAreRoundedDown() {
-        assertEquals("due in 2 h", due(hours(2) + 59))
-        assertEquals("overdue by 2 h", due(-(hours(2) + 59)))
-    }
-
-    // ---- from 72 hours on: days ----
-
-    @Test
-    fun dueText_beyond73HoursCountsDays() {
-        assertEquals("due in 3 days", due(hours(73)))
-        assertEquals("due in 5 days", due(hours(5 * 24)))
-        assertEquals("due in 13 days", due(hours(13 * 24)))
+    fun shortForm_beyond73HoursCountsDays() {
+        assertEquals("3 days", due(hours(73)))
+        assertEquals("5 days", due(hours(5 * 24)))
+        assertEquals("13 days", due(hours(13 * 24)))
         assertEquals("overdue by 3 days", due(-hours(73)))
         assertEquals("overdue by 5 days", due(-hours(5 * 24)))
     }
 
     @Test
-    fun dueText_farFutureShowsTheDate() {
-        assertEquals("due 8 Nov", due(hours(14 * 24)))
-        assertEquals("due 25 Dec", due(hours(61 * 24)))
+    fun shortForm_farFutureShowsTheDate() {
+        assertEquals("8 Nov", due(hours(14 * 24)))
+        assertEquals("25 Dec", due(hours(61 * 24)))
     }
 
-    // ---- urgency ----
+    @Test
+    fun shortForm_neverContainsDueIn() {
+        listOf(0L, 25, hours(5), hours(72), hours(5 * 24), hours(30 * 24), -25, -hours(5)).forEach { offset ->
+            val text = due(offset)
+            assertEquals("\"$text\" should not start with \"due\"", false, text.startsWith("due"))
+            assertEquals("\"$text\" should not contain \"due in\"", false, text.contains("due in"))
+        }
+    }
+
+    // ---- sentence form for notifications ----
 
     @Test
-    fun urgency_bands() {
+    fun sentenceForm_keepsTheFullWording() {
+        assertEquals("Due now", sentence(0))
+        assertEquals("Due in 25 min", sentence(25))
+        assertEquals("Due in 30 h", sentence(hours(30)))
+        assertEquals("Due in 5 days", sentence(hours(5 * 24)))
+        assertEquals("Due 8 Nov", sentence(hours(14 * 24)))
+        assertEquals("Overdue by 5 h", sentence(-hours(5)))
+        assertEquals("Overdue by 4 days", sentence(-hours(4 * 24)))
+    }
+
+    // ---- urgency, which decides the colour ----
+
+    @Test
+    fun urgency_greenAmberRed() {
         fun u(offsetMinutes: Long) = TaskText.urgency(now.plusMinutes(offsetMinutes), now)
         assertEquals(Urgency.OVERDUE, u(-1))
         assertEquals(Urgency.OVERDUE, u(-hours(5)))
-        assertEquals(Urgency.TODAY, u(hours(5)))           // 17:00 the same day
-        assertEquals(Urgency.SOON, u(hours(13)))           // tomorrow 01:00
-        assertEquals(Urgency.SOON, u(hours(3 * 24)))
-        assertEquals(Urgency.LATER, u(hours(4 * 24)))
+        assertEquals(Urgency.SOON, u(0))                 // due right now is not overdue yet
+        assertEquals(Urgency.SOON, u(hours(5)))
+        assertEquals(Urgency.SOON, u(hours(24)))         // the last day counts
+        assertEquals(Urgency.LATER, u(hours(24) + 1))
+        assertEquals(Urgency.LATER, u(hours(72)))
+        assertEquals(Urgency.LATER, u(hours(30 * 24)))
     }
 
     @Test
-    fun urgency_aTaskDueEarlierTodayIsOverdueNotToday() {
+    fun urgency_aTaskDueEarlierTodayIsOverdue() {
         assertEquals(Urgency.OVERDUE, TaskText.urgency(LocalDateTime.of(2026, 10, 25, 9, 0), now))
     }
 

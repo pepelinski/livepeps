@@ -24,7 +24,9 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
@@ -32,16 +34,17 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.example.epeps_live.MainActivity
 import com.example.epeps_live.data.AppDatabase
 import com.example.epeps_live.tasks.data.TaskRepository
 import com.example.epeps_live.tasks.domain.Urgency
 import com.example.epeps_live.tasks.reminders.TaskNotifications
 import com.example.epeps_live.tasks.reminders.TaskReminderScheduler
+import com.example.epeps_live.tasks.ui.UrgencyPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
@@ -95,15 +98,8 @@ private fun WidgetBody(content: WidgetContent) {
             .appWidgetBackground()
             .background(colors.widgetBackground)
             .cornerRadius(android.R.dimen.system_app_widget_background_radius)
-            .padding(14.dp),
+            .padding(12.dp),
     ) {
-        Text(
-            "Tasks",
-            modifier = GlanceModifier.clickable(openTasks),
-            style = TextStyle(color = colors.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold),
-        )
-        Spacer(GlanceModifier.height(8.dp))
-
         if (content.rows.isEmpty()) {
             Text(
                 "Nothing to show. Tap to open your tasks.",
@@ -114,10 +110,18 @@ private fun WidgetBody(content: WidgetContent) {
         }
 
         content.rows.forEach { row ->
+            val stateColor = when (row.urgency) {
+                Urgency.OVERDUE -> colors.error
+                Urgency.SOON -> ColorProvider(day = UrgencyPalette.amberLight, night = UrgencyPalette.amberDark)
+                Urgency.LATER -> ColorProvider(day = UrgencyPalette.greenLight, night = UrgencyPalette.greenDark)
+            }
             Row(
                 modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // The coloured bar: the state of the task at a glance.
+                Box(modifier = GlanceModifier.width(5.dp).height(34.dp).background(stateColor).cornerRadius(3.dp)) {}
+                Spacer(GlanceModifier.width(10.dp))
                 Column(modifier = GlanceModifier.defaultWeight().clickable(openTasks)) {
                     Text(
                         row.name,
@@ -127,15 +131,7 @@ private fun WidgetBody(content: WidgetContent) {
                     Text(
                         row.status,
                         maxLines = 1,
-                        style = TextStyle(
-                            color = when (row.urgency) {
-                                Urgency.OVERDUE -> colors.error
-                                Urgency.TODAY -> colors.primary
-                                else -> colors.onSurfaceVariant
-                            },
-                            fontSize = 12.sp,
-                            fontWeight = if (row.urgency == Urgency.OVERDUE || row.urgency == Urgency.TODAY) FontWeight.Medium else FontWeight.Normal,
-                        ),
+                        style = TextStyle(color = stateColor, fontSize = 12.sp, fontWeight = FontWeight.Bold),
                     )
                 }
                 Button(

@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.epeps_live.tasks.data.IntervalUnit
@@ -260,8 +261,9 @@ private fun DueCard(task: Task, now: LocalDateTime, viewModel: TasksViewModel) {
             )
             Text(
                 TaskText.due(TaskSchedule.dueAt(task), now),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = urgencyColor(TaskText.urgency(TaskSchedule.dueAt(task), now)),
+                fontWeight = FontWeight.Bold,
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { pickDate(context, task.dueDate, maxToday = false) { viewModel.save(task.copy(dueDate = it)) } }) {

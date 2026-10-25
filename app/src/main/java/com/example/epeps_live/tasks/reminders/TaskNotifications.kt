@@ -47,7 +47,7 @@ object TaskNotifications {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_habit)
             .setContentTitle(task.name.ifBlank { "Task" })
-            .setContentText(TaskText.due(TaskSchedule.dueAt(task), now).replaceFirstChar { it.uppercase() })
+            .setContentText(TaskText.dueSentence(TaskSchedule.dueAt(task), now))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

@@ -12,55 +12,73 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.abs
 
-/** How urgent a task is, for ordering and colouring. */
-enum class Urgency { OVERDUE, TODAY, SOON, LATER }
+/**
+ * How a task is doing, which also decides its colour: green while there is time, amber in the last day before it is
+ * due, red once it is overdue.
+ */
+enum class Urgency { OVERDUE, SOON, LATER }
 
 /** The words shown for a task: how it repeats, and how far away it is. */
 object TaskText {
-    private const val SOON_DAYS = 3L
+    /** A task counts as "soon" in the last this-many hours before it is due. */
+    const val SOON_HOURS = 24L
 
     /**
      * Up to this many hours away (or overdue) the distance is counted in hours, beyond it in days. A task set to
-     * "72 hours" therefore reads "due in 72 h" straight after it is started, not "3 days" for the first minute.
+     * "72 hours" therefore reads "72 h" straight after it is started, not "3 days" for the first minute.
      */
     const val HOURS_LIMIT = 72L
 
     fun daysUntil(due: LocalDate, today: LocalDate): Long = ChronoUnit.DAYS.between(today, due)
 
-    fun urgency(dueAt: LocalDateTime, now: LocalDateTime): Urgency {
-        val days = daysUntil(dueAt.toLocalDate(), now.toLocalDate())
-        return when {
-            dueAt.isBefore(now) -> Urgency.OVERDUE
-            days == 0L -> Urgency.TODAY
-            days <= SOON_DAYS -> Urgency.SOON
-            else -> Urgency.LATER
-        }
+    fun urgency(dueAt: LocalDateTime, now: LocalDateTime): Urgency = when {
+        dueAt.isBefore(now) -> Urgency.OVERDUE
+        ChronoUnit.MINUTES.between(now, dueAt) <= SOON_HOURS * 60 -> Urgency.SOON
+        else -> Urgency.LATER
     }
 
-    /**
-     * How far away the due moment is. Under 72 hours it is counted precisely: "due in 30 h", "due in 25 min",
-     * "overdue by 5 h". Beyond that it is days: "due in 5 days", "overdue by 4 days", and a date once it is two weeks
-     * or more away.
-     */
-    fun due(dueAt: LocalDateTime, now: LocalDateTime, locale: Locale = Locale.getDefault()): String {
+    private enum class Kind { NOW, AMOUNT, OVERDUE, DATE }
+
+    private class Described(val kind: Kind, val text: String)
+
+    private fun describe(dueAt: LocalDateTime, now: LocalDateTime, locale: Locale): Described {
         val minutes = ChronoUnit.MINUTES.between(now, dueAt)
         val away = abs(minutes)
         val later = minutes >= 0
         return when {
-            away == 0L -> "due now"
-            away < 60 -> if (later) "due in $away min" else "overdue by $away min"
+            away == 0L -> Described(Kind.NOW, "now")
+            away < 60 -> if (later) Described(Kind.AMOUNT, "$away min") else Described(Kind.OVERDUE, "overdue by $away min")
             away < (HOURS_LIMIT + 1) * 60 -> {
                 val hours = away / 60
-                if (later) "due in $hours h" else "overdue by $hours h"
+                if (later) Described(Kind.AMOUNT, "$hours h") else Described(Kind.OVERDUE, "overdue by $hours h")
             }
             else -> {
                 val days = daysUntil(dueAt.toLocalDate(), now.toLocalDate())
                 when {
-                    days < 0 -> "overdue by ${-days} days"
-                    days < 14 -> "due in $days days"
-                    else -> "due " + dueAt.toLocalDate().format(DateTimeFormatter.ofPattern("d MMM", locale))
+                    days < 0 -> Described(Kind.OVERDUE, "overdue by ${-days} days")
+                    days < 14 -> Described(Kind.AMOUNT, "$days days")
+                    else -> Described(Kind.DATE, dueAt.toLocalDate().format(DateTimeFormatter.ofPattern("d MMM", locale)))
                 }
             }
+        }
+    }
+
+    /**
+     * The short form for lists and the widget, where the colour already says what it is about: "25 min", "30 h",
+     * "5 days", "8 Nov" (from two weeks away), "overdue by 5 h". Up to 72 hours it is counted in hours, under an
+     * hour in minutes.
+     */
+    fun due(dueAt: LocalDateTime, now: LocalDateTime, locale: Locale = Locale.getDefault()): String =
+        describe(dueAt, now, locale).text
+
+    /** The same as a sentence, for a notification with no colour around it: "Due in 30 h", "Overdue by 5 h". */
+    fun dueSentence(dueAt: LocalDateTime, now: LocalDateTime, locale: Locale = Locale.getDefault()): String {
+        val described = describe(dueAt, now, locale)
+        return when (described.kind) {
+            Kind.NOW -> "Due now"
+            Kind.AMOUNT -> "Due in ${described.text}"
+            Kind.DATE -> "Due ${described.text}"
+            Kind.OVERDUE -> described.text.replaceFirstChar { it.uppercase() }
         }
     }
 
