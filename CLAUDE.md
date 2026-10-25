@@ -49,7 +49,9 @@ Each new function gets its own bottom-bar tab and, if it has numbers worth compa
    - workout gambler (random exercise + reps from the library, optional filters, spin again).
 4. **To do: non-daily goals and recurring tasks ("routine tool")**: e.g. run 3 times a week, or a chore that needs
    doing every week or month. See below.
-5. Ideas, not committed: workout log feeding habits, strength progress, backup/export.
+5. **To do: training window timer** (a long countdown with a home-screen widget), e.g. "next training within 72 h".
+   See below.
+6. Ideas, not committed: workout log feeding habits, strength progress, backup/export.
 
 ### To do: non-daily goals and recurring tasks (not started; first noted 2026-10-20, extended 2026-10-25)
 Some things the owner wants to track are not daily. They do **not** fit the habit tracker as built: there a day
@@ -71,6 +73,24 @@ Not designed yet; things to settle when it is picked up:
 - Whether it also appears as a table on the Score screen, and whether it can link to Sport logging later (a logged run
   counting as a completion).
 - Reuse what exists: the reminder scheduler, the review idea, the Score tables, and the same calm, collapsed UI style.
+
+### To do: training window timer with a widget (not started, noted 2026-10-25)
+A second kind of timer, very different from the interval timer: a **long countdown in hours** that is started right
+after a training, for example after an endurance session a 72 h timer, as a reminder that the next training has to
+happen within at most that time. Not designed yet; things to settle when it is picked up:
+- **Widget**: it must be usable from the home screen without opening the app: show the time left (and whether it has
+  run out), and let one tap start the timer or restart it after a new training. This needs the first home-screen widget
+  in the app, which means choosing between the Jetpack Glance library (a new dependency, to be justified when added)
+  and a plain `AppWidgetProvider` with `RemoteViews`.
+- **Length**: chosen per start or saved per kind of training (e.g. endurance 72 h, strength 48 h); how many presets.
+- **Reminders**: notifications as it runs down (e.g. when 24 h and 6 h are left, and when it expires); each with its own
+  on/off, quiet by default style. Needs exact alarms like the habit reminders, re-created after reboot.
+- **Maybe also a minimum**: "not before X h" (recovery) as well as "within Y h"; ask the owner before adding it.
+- **Where it lives**: its own tab, or inside the Timer tab next to the interval timer.
+- **Overlap to decide**: it is a deadline counted from the last time something was done, which is the same idea as the
+  "recurring task counted from the last completion" under non-daily goals. Decide whether both share one engine
+  (a task whose due date is "last done + 72 h") with the widget as an extra, or stay two tools.
+- Starting it could later be tied to the sport log, so a logged training starts the countdown automatically.
 
 ## Navigation (implemented)
 - A bottom bar (`ui/MainBottomBar.kt`) with one tab per function: **Habits**, **Timer**. Further functions each get
