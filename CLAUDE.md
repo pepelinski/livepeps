@@ -82,6 +82,14 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
 - The built-in content is only a starting point; every item can be edited or deleted in the app. There is no
   "restore built-in content" button yet.
 
+### Jump rope gambler (implemented 2026-10-25, package `jumprope`)
+- Sport menu tile **Jump rope**. Set rounds (1-50), the shortest / longest **work** time, the shortest / longest **rest**
+  time and the get-ready countdown (steps of 5 s, tap a value to type it). **Spin** draws every round's work and rest from
+  those ranges (multiples of 5 s; `JumpRopeGambler`, unit tested), lists the rounds with the total time, and **Start**
+  runs it through the interval timer's service (`PreparedTimer` with a plan built by `TimerPlan` with per-round times),
+  so it counts and beeps with the screen locked and uses the Timer tab's sound / vibration switches. The Timer tab's own
+  form is not touched. Ranges are remembered in SharedPreferences (not in the database, so not in a backup).
+
 ### Routines (implemented, package `routines`)
 - **Categories** (added 2026-10-25): every routine has a free-text `category` (default "General"), edited in the routine
   editor with chips for the usual ones (Cardio, Strength, Stretching, Balance, Yoga, Desk) plus whatever is in use
@@ -415,6 +423,7 @@ reminder code stay unchanged because they only read `outcome`. Do not add this u
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 

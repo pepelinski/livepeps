@@ -1,4 +1,4 @@
-package com.example.epeps_live.sport.ui
+﻿package com.example.epeps_live.sport.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,6 +38,7 @@ fun SportScreen(onSelectTab: (String) -> Unit, onOpen: (String) -> Unit) {
         ) {
             SportTile("Routines", "Step through a list of exercises", R.drawable.ic_list) { onOpen("routines") }
             SportTile("Gambler", "Spin for a random exercise", R.drawable.ic_casino) { onOpen("gambler") }
+            SportTile("Jump rope", "Spin for a random jump rope workout", R.drawable.ic_repeat) { onOpen("jumprope") }
             SportTile("Exercises", "Your exercise library", R.drawable.ic_fitness) { onOpen("exercises") }
         }
     }
@@ -55,3 +56,4 @@ private fun SportTile(title: String, subtitle: String, icon: Int, onClick: () ->
         }
     }
 }
+

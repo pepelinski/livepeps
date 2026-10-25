@@ -1,4 +1,4 @@
-package com.example.epeps_live
+﻿package com.example.epeps_live
 
 import android.content.Intent
 import android.os.Bundle
@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 // One tab per function; switching keeps each tab's own back stack.
-                val sportScreens = setOf("routines", "gambler", "exercises")
+                val sportScreens = setOf("routines", "gambler", "jumprope", "exercises")
                 val goToTab: (String) -> Unit = { route ->
                     val here = nav.currentDestination?.route
                     if (route == "sport" && here != null && here in sportScreens) {
@@ -246,6 +246,15 @@ class MainActivity : ComponentActivity() {
                         val gamblerViewModel: GamblerViewModel = viewModel()
                         GamblerScreen(gamblerViewModel, onSelectTab = goToTab, onBack = { nav.popBackStack() })
                     }
+                    composable("jumprope") {
+                        val jumpRopeViewModel: com.example.epeps_live.jumprope.ui.JumpRopeViewModel = viewModel()
+                        com.example.epeps_live.jumprope.ui.JumpRopeScreen(
+                            jumpRopeViewModel,
+                            onSelectTab = goToTab,
+                            onBack = { nav.popBackStack() },
+                            onStarted = { nav.navigate("timer/run") { launchSingleTop = true } },
+                        )
+                    }
                     composable("exercises") {
                         val exercisesViewModel: ExercisesViewModel = viewModel()
                         ExercisesScreen(exercisesViewModel, onSelectTab = goToTab, onBack = { nav.popBackStack() })
@@ -278,3 +287,4 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_DESTINATION = "destination"
     }
 }
+
