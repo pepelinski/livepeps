@@ -56,6 +56,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".tasks.reminders.TaskReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".habits.reminders.SystemEventsReceiver"
             android:exported="true">
             <intent-filter>

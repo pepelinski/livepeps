@@ -21,9 +21,9 @@ class TaskRepository(private val dao: TaskDao) {
 
     suspend fun save(task: Task) = dao.update(task)
 
-    /** Saves a changed schedule and restarts it: the due date is worked out again from today. */
-    suspend fun saveSchedule(task: Task, today: LocalDate) =
-        dao.update(task.copy(dueDate = TaskSchedule.initialDue(task, today)))
+    /** Saves a changed schedule and restarts it: the due date is worked out again from today. Returns the saved task. */
+    suspend fun saveSchedule(task: Task, today: LocalDate): Task =
+        task.copy(dueDate = TaskSchedule.initialDue(task, today)).also { dao.update(it) }
 
     /** Marks the task done on [doneOn] and moves its due date forward. Returns the updated task, or null if it is gone. */
     suspend fun markDone(id: Long, doneOn: LocalDate): Task? {

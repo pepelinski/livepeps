@@ -37,6 +37,8 @@ import com.example.epeps_live.routines.ui.RoutinesScreen
 import com.example.epeps_live.routines.ui.RoutinesViewModel
 import com.example.epeps_live.score.ScoreScreen
 import com.example.epeps_live.sport.ui.SportScreen
+import com.example.epeps_live.tasks.data.TaskRepository
+import com.example.epeps_live.tasks.reminders.TaskReminderScheduler
 import com.example.epeps_live.tasks.ui.TaskEditorScreen
 import com.example.epeps_live.tasks.ui.TasksScreen
 import com.example.epeps_live.tasks.ui.TasksViewModel
@@ -57,7 +59,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Built-in exercises and routines: receives any content pack this phone does not have yet (a no-op otherwise).
-        lifecycleScope.launch(Dispatchers.IO) { StarterContentLoader(AppDatabase.get(applicationContext)).applyPending() }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val database = AppDatabase.get(applicationContext)
+            StarterContentLoader(database).applyPending()
+            // Safety net: every task with reminders on has its next alarm, whatever happened since the last start.
+            TaskReminderScheduler(applicationContext).rescheduleAll(TaskRepository(database.taskDao()).getAll())
+        }
         // After a rotation the same intent is delivered again; only act on a fresh launch.
         if (savedInstanceState == null) pendingDestination = intent.getStringExtra(EXTRA_DESTINATION)
         setContent {

@@ -1,7 +1,13 @@
 package com.example.epeps_live.tasks.ui
 
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,10 +43,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.epeps_live.tasks.data.IntervalUnit
 import com.example.epeps_live.tasks.data.Task
 import com.example.epeps_live.tasks.data.TaskKind
+import com.example.epeps_live.habits.ui.SwitchRow
+import com.example.epeps_live.tasks.domain.TaskReminders
 import com.example.epeps_live.tasks.domain.TaskText
 import com.example.epeps_live.ui.DayCircles
 import com.example.epeps_live.ui.NumberDialog
 import com.example.epeps_live.ui.StepperRow
+import com.example.epeps_live.ui.rememberNotificationPermission
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -89,6 +98,7 @@ fun TaskEditorScreen(taskId: Long, viewModel: TasksViewModel, onBack: () -> Unit
 
             ScheduleCard(t, onChange = viewModel::saveSchedule, onEdit = { editing = it })
             DueCard(t, today, viewModel)
+            ReminderCard(t, onChange = viewModel::save, onTest = { viewModel.sendTestNotification(t) })
 
             Button(onClick = { viewModel.markDone(t.id) }, modifier = Modifier.fillMaxWidth()) { Text("Mark done today") }
             DateButton("Done on another date", maxToday = true, today = today) { viewModel.markDone(t.id, it) }
@@ -219,6 +229,82 @@ private fun DueCard(task: Task, today: LocalDate, viewModel: TasksViewModel) {
             }
             TextButton(onClick = { pickDate(context, task.dueDate, maxToday = false) { viewModel.save(task.copy(dueDate = it)) } }) {
                 Text("Change")
+            }
+        }
+    }
+}
+
+/** Collapsed to one summary line; opens to the switch, the time and the steps before the due date. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReminderCard(task: Task, onChange: (Task) -> Unit, onTest: () -> Unit) {
+    val context = LocalContext.current
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var blocked by remember { mutableStateOf(false) }
+    val askPermission = rememberNotificationPermission { granted ->
+        blocked = !granted
+        if (granted) onChange(task.copy(reminderEnabled = true))
+    }
+    val steps = TaskReminders.parse(task.reminderOffsets)
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth().clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text("Reminders", style = MaterialTheme.typography.titleMedium)
+                    Text(TaskReminders.summary(task), style = MaterialTheme.typography.bodyMedium)
+                }
+                Text(if (expanded) "Hide" else "Edit", color = MaterialTheme.colorScheme.primary)
+            }
+
+            if (expanded) {
+                SwitchRow("Notify me", null, task.reminderEnabled) { on ->
+                    if (on) askPermission() else onChange(task.copy(reminderEnabled = false))
+                }
+                if (blocked) {
+                    Text(
+                        "Notifications are blocked for this app, so reminders cannot appear.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    TextButton(onClick = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                        )
+                    }) { Text("Open notification settings") }
+                }
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Time: %02d:%02d".format(task.reminderMinutes / 60, task.reminderMinutes % 60))
+                    TextButton(onClick = {
+                        TimePickerDialog(
+                            context,
+                            { _, hour, minute -> onChange(task.copy(reminderMinutes = hour * 60 + minute)) },
+                            task.reminderMinutes / 60, task.reminderMinutes % 60, true,
+                        ).show()
+                    }) { Text("Change") }
+                }
+
+                Text("Remind me", style = MaterialTheme.typography.bodyLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TaskReminders.CHOICES.forEach { days ->
+                        val selected = days in steps
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                val next = if (selected) steps - days else steps + days
+                                onChange(task.copy(reminderOffsets = TaskReminders.format(next)))
+                            },
+                            label = { Text(TaskReminders.label(days)) },
+                        )
+                    }
+                }
+                TextButton(onClick = onTest) { Text("Send test notification") }
             }
         }
     }
