@@ -52,6 +52,8 @@ import com.example.epeps_live.habits.data.Outcome
 import com.example.epeps_live.habits.data.ReminderSettings
 import com.example.epeps_live.habits.data.reminderSettings
 import com.example.epeps_live.habits.reminders.ReminderTime
+import com.example.epeps_live.ui.DayCircles
+import com.example.epeps_live.ui.StepSlider
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle

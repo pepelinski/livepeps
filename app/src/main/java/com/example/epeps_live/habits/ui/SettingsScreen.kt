@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.epeps_live.habits.data.ReviewSettings
 import com.example.epeps_live.habits.reminders.ReviewTime
+import com.example.epeps_live.ui.DayCircles
+import com.example.epeps_live.ui.StepSlider
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter

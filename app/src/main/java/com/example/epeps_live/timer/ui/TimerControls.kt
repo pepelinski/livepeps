@@ -26,23 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.content.ContextCompat
 
-/** A label with minus, a tappable value and plus. Tapping the value lets you type it. */
-@Composable
-fun StepperRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit, onEdit: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onMinus) { Text("-") }
-            TextButton(onClick = onEdit) { Text(value, style = MaterialTheme.typography.titleMedium) }
-            OutlinedButton(onClick = onPlus) { Text("+") }
-        }
-    }
-}
-
 /**
  * Asks for notification permission once, then runs [onReady] whatever the answer. The timer works
  * without it; the permission only decides whether the running-timer notification is visible.
