@@ -47,17 +47,27 @@ Each new function gets its own bottom-bar tab and, if it has numbers worth compa
 3. Sport, still to do: shared **exercise library** (name, reps or timed, tags), then
    - simple routines (ordered exercises, incl. stretch routines, can run into the timer),
    - workout gambler (random exercise + reps from the library, optional filters, spin again).
-4. **To do: non-daily goals ("routine tool")**, e.g. run 3 times a week. See below.
+4. **To do: non-daily goals and recurring tasks ("routine tool")**: e.g. run 3 times a week, or a chore that needs
+   doing every week or month. See below.
 5. Ideas, not committed: workout log feeding habits, strength progress, backup/export.
 
-### To do: non-daily goals (not started, decided 2026-10-20)
-Some things the owner wants to track are not daily, for example "run 3x per week". They do **not** fit the habit
-tracker as built: there a day with no "yes" is a day that counts, and every day has a question. Here a day without
-a run is normal, and what matters is whether the weekly target is met. So this needs its own tool and its own tab,
-not an extra option on habits. Not designed yet; things to settle when it is picked up:
-- The target: N times per week (maybe per month, or custom), and how a completion is logged (tap "done today").
-- What it shows: progress of the current period (e.g. 2 of 3 this week), and a streak of weeks in which the target was met.
-- Reminders suited to it: not a fixed daily question but e.g. a nudge only when the target is at risk late in the week.
+### To do: non-daily goals and recurring tasks (not started; first noted 2026-10-20, extended 2026-10-25)
+Some things the owner wants to track are not daily. They do **not** fit the habit tracker as built: there a day
+with no "yes" is a day that counts, and every day has a question. For these, a day without the thing is normal, and
+what matters is the longer period. So this needs its own tool and its own tab, not an extra option on habits.
+There are two flavours; decide whether they are one tool with two kinds (like habits have Do and Avoid) or two tools:
+1. **Frequency goal**: do something N times per period, e.g. "run 3x per week". Progress is a count within the period
+   (2 of 3 this week) and a streak of periods in which the target was met.
+2. **Recurring task**: something that must be done once every week or every month, e.g. a chore or a bill. It becomes
+   due on a cadence, stays visible until done, and can be overdue. Done means the next due date moves forward.
+
+Not designed yet; things to settle when it is picked up:
+- The cadence: weekly or monthly (maybe custom), on a fixed day (e.g. every Saturday, the 1st of the month) or counted
+  from the last time it was done (e.g. 30 days after the last completion).
+- How a completion is logged (tap "done"), whether it can be done late or ahead, and what happens when it is skipped.
+- What it shows: for goals the progress of the current period; for tasks what is due, due soon and overdue.
+- Reminders suited to it: not a fixed daily question but e.g. a nudge when a task falls due, or when a weekly target
+  is at risk late in the week.
 - Whether it also appears as a table on the Score screen, and whether it can link to Sport logging later (a logged run
   counting as a completion).
 - Reuse what exists: the reminder scheduler, the review idea, the Score tables, and the same calm, collapsed UI style.
