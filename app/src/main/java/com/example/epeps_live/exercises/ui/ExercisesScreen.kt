@@ -29,8 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.epeps_live.exercises.data.CategoryColorRepository
 import com.example.epeps_live.exercises.data.Exercise
 import com.example.epeps_live.exercises.domain.ExerciseFormat
+import com.example.epeps_live.ui.CategoryCard
+import com.example.epeps_live.ui.ColorPickerDialog
 import com.example.epeps_live.ui.MainBottomBar
 
 /** The library: categories as collapsed sections, tap an exercise to edit it, + to add one. */
@@ -38,7 +41,9 @@ import com.example.epeps_live.ui.MainBottomBar
 @Composable
 fun ExercisesScreen(viewModel: ExercisesViewModel, onSelectTab: (String) -> Unit, onBack: () -> Unit) {
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
+    val colors by viewModel.categoryColors.collectAsStateWithLifecycle()
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
+    var pickingColorFor by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Exercise?>(null) }
     var adding by remember { mutableStateOf(false) }
 
@@ -71,22 +76,16 @@ fun ExercisesScreen(viewModel: ExercisesViewModel, onSelectTab: (String) -> Unit
                 byCategory.forEach { (category, items) ->
                     item(key = "category_$category") {
                         val open = expanded[category] == true
-                        Card(Modifier.fillMaxWidth()) {
-                            Column {
-                                Row(
-                                    Modifier.fillMaxWidth().clickable { expanded[category] = !open }.padding(16.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text("$category (${items.size})", style = MaterialTheme.typography.titleMedium)
-                                    Text(if (open) "Hide" else "Show", color = MaterialTheme.colorScheme.primary)
-                                }
-                                if (open) {
-                                    items.forEach { exercise ->
-                                        HorizontalDivider()
-                                        ExerciseRow(exercise) { editing = exercise }
-                                    }
-                                }
+                        CategoryCard(
+                            title = "$category (${items.size})",
+                            colorIndex = CategoryColorRepository.lookup(colors, category),
+                            open = open,
+                            onToggle = { expanded[category] = !open },
+                            onPickColor = { pickingColorFor = category },
+                        ) {
+                            items.forEachIndexed { index, exercise ->
+                                if (index > 0) HorizontalDivider()
+                                ExerciseRow(exercise) { editing = exercise }
                             }
                         }
                     }
@@ -103,6 +102,14 @@ fun ExercisesScreen(viewModel: ExercisesViewModel, onSelectTab: (String) -> Unit
                 onSave = { viewModel.save(it); adding = false },
                 onDelete = null,
                 onDismiss = { adding = false },
+            )
+        }
+        pickingColorFor?.let { category ->
+            ColorPickerDialog(
+                title = "Colour for $category",
+                selected = CategoryColorRepository.lookup(colors, category),
+                onPick = { viewModel.setCategoryColor(category, it); pickingColorFor = null },
+                onDismiss = { pickingColorFor = null },
             )
         }
         editing?.let { exercise ->

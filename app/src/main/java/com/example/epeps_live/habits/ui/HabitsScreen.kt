@@ -1,8 +1,17 @@
 package com.example.epeps_live.habits.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.res.painterResource
 import com.example.epeps_live.R
+import com.example.epeps_live.ui.ColorDot
+import com.example.epeps_live.ui.ColorPalette
+import com.example.epeps_live.ui.ColorPickerDialog
 import com.example.epeps_live.ui.MainBottomBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -132,8 +141,8 @@ fun HabitsScreen(
             title = "New habit",
             confirmLabel = "Add",
             onDismiss = { showAdd = false },
-            onConfirm = { name, question, mode ->
-                viewModel.addHabit(name, question, mode)
+            onConfirm = { name, question, mode, color ->
+                viewModel.addHabit(name, question, mode, color)
                 showAdd = false
             },
         )
@@ -169,24 +178,32 @@ private fun HabitCard(item: HabitWithStats, onOpen: () -> Unit, onAnswer: (Boole
     // Yes is always a successful day.
     val answeredYes: Boolean? = item.todayOutcome?.let { it == Outcome.SUCCESS }
 
+    val accent = ColorPalette.color(habit.colorIndex)
+
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(habit.name, style = MaterialTheme.typography.titleMedium)
-            Text(habit.question, style = MaterialTheme.typography.bodyMedium)
-
-            val current = when (habit.mode) {
-                HabitMode.DO -> "Streak: ${stats.currentStreak}"
-                HabitMode.AVOID -> "${stats.currentStreak} days without"
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            // The habit's colour as a bar down the left edge, when it has one.
+            if (accent != null) {
+                Box(Modifier.fillMaxHeight().width(6.dp).background(accent, RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp)))
             }
-            Text(
-                "$current  |  Best: ${stats.bestStreak}",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(habit.name, style = MaterialTheme.typography.titleMedium)
+                Text(habit.question, style = MaterialTheme.typography.bodyMedium)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AnswerButton("Yes", selected = answeredYes == true) { onAnswer(true) }
-                AnswerButton("No", selected = answeredYes == false) { onAnswer(false) }
+                val current = when (habit.mode) {
+                    HabitMode.DO -> "Streak: ${stats.currentStreak}"
+                    HabitMode.AVOID -> "${stats.currentStreak} days without"
+                }
+                Text(
+                    "$current  |  Best: ${stats.bestStreak}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AnswerButton("Yes", selected = answeredYes == true) { onAnswer(true) }
+                    AnswerButton("No", selected = answeredYes == false) { onAnswer(false) }
+                }
             }
         }
     }
@@ -204,14 +221,26 @@ fun HabitFormDialog(
     title: String,
     confirmLabel: String,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, question: String, mode: HabitMode) -> Unit,
+    onConfirm: (name: String, question: String, mode: HabitMode, colorIndex: Int) -> Unit,
     initialName: String = "",
     initialQuestion: String = "",
     initialMode: HabitMode = HabitMode.DO,
+    initialColor: Int = ColorPalette.NONE,
 ) {
     var name by remember { mutableStateOf(initialName) }
     var question by remember { mutableStateOf(initialQuestion) }
     var mode by remember { mutableStateOf(initialMode) }
+    var color by remember { mutableStateOf(initialColor) }
+    var pickingColor by remember { mutableStateOf(false) }
+
+    if (pickingColor) {
+        ColorPickerDialog(
+            title = "Colour",
+            selected = color,
+            onPick = { color = it; pickingColor = false },
+            onDismiss = { pickingColor = false },
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -226,10 +255,18 @@ fun HabitFormDialog(
                 )
                 ModeOption("Do it (yes = I did it)", mode == HabitMode.DO) { mode = HabitMode.DO }
                 ModeOption("Avoid it (yes = I avoided it)", mode == HabitMode.AVOID) { mode = HabitMode.AVOID }
+                Row(
+                    Modifier.fillMaxWidth().clickable { pickingColor = true }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ColorDot(color)
+                    Text(if (color == ColorPalette.NONE) "Colour: none" else "Colour")
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name, question, mode) }, enabled = name.isNotBlank()) { Text(confirmLabel) }
+            TextButton(onClick = { onConfirm(name, question, mode, color) }, enabled = name.isNotBlank()) { Text(confirmLabel) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

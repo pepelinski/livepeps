@@ -9,6 +9,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import com.example.epeps_live.exercises.data.CategoryColor
+import com.example.epeps_live.exercises.data.CategoryColorDao
 import com.example.epeps_live.exercises.data.Exercise
 import com.example.epeps_live.exercises.data.ExerciseDao
 import com.example.epeps_live.exercises.data.SportSettings
@@ -37,9 +39,9 @@ import java.time.LocalDate
         TimerPreset::class, RoundOverride::class, TimerSettings::class,
         Exercise::class, SportSettings::class,
         Routine::class, RoutineStep::class,
-        Task::class,
+        Task::class, CategoryColor::class,
     ],
-    version = 12,
+    version = 13,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // habits.archivedAt
         AutoMigration(from = 2, to = 3), // habits.reminderSilent, reminderIntervalDays, lastReminderDate
@@ -53,6 +55,7 @@ import java.time.LocalDate
         AutoMigration(from = 9, to = 10), // routines.category
         AutoMigration(from = 10, to = 11), // new table tasks
         AutoMigration(from = 11, to = 12), // tasks.dueMinutes, tasks.showInWidget
+        AutoMigration(from = 12, to = 13), // habits.colorIndex, new table category_colors
     ],
     exportSchema = true,
 )
@@ -63,6 +66,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun exerciseDao(): ExerciseDao
     abstract fun routineDao(): RoutineDao
     abstract fun taskDao(): TaskDao
+    abstract fun categoryColorDao(): CategoryColorDao
 
     companion object {
         @Volatile

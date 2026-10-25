@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { nav.popBackStack() },
                             onSetReminder = { habitsViewModel.setReminder(id, it) },
                             onSetOutcome = { date, outcome -> habitsViewModel.setOutcome(id, date, outcome) },
-                            onEdit = { name, question, mode -> habitsViewModel.editHabit(id, name, question, mode) },
+                            onEdit = { name, question, mode, color -> habitsViewModel.editHabit(id, name, question, mode, color) },
                             onTestNotification = { item?.let { habitsViewModel.sendTestNotification(it.habit) } },
                             onSetArchived = { habitsViewModel.setArchived(id, it) },
                             onDelete = { habitsViewModel.delete(id) },

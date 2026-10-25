@@ -23,13 +23,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.epeps_live.exercises.data.CategoryColorRepository
 import com.example.epeps_live.routines.data.Routine
 import com.example.epeps_live.routines.data.RoutineSummary
+import com.example.epeps_live.ui.CategoryCard
+import com.example.epeps_live.ui.ColorPickerDialog
 import com.example.epeps_live.ui.MainBottomBar
 
 /**
@@ -46,7 +51,18 @@ fun RoutinesScreen(
     onStartRoutine: (Long) -> Unit,
 ) {
     val summaries by viewModel.summaries.collectAsStateWithLifecycle()
+    val colors by viewModel.categoryColors.collectAsStateWithLifecycle()
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
+    var pickingColorFor by remember { mutableStateOf<String?>(null) }
+
+    pickingColorFor?.let { category ->
+        ColorPickerDialog(
+            title = "Colour for $category",
+            selected = CategoryColorRepository.lookup(colors, category),
+            onPick = { viewModel.setCategoryColor(category, it); pickingColorFor = null },
+            onDismiss = { pickingColorFor = null },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -76,26 +92,20 @@ fun RoutinesScreen(
                     byCategory.forEach { (category, items) ->
                         item(key = "category_$category") {
                             val open = expanded[category] == true
-                            Card(Modifier.fillMaxWidth()) {
-                                Column {
-                                    Row(
-                                        Modifier.fillMaxWidth().clickable { expanded[category] = !open }.padding(16.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text("$category (${items.size})", style = MaterialTheme.typography.titleMedium)
-                                        Text(if (open) "Hide" else "Show", color = MaterialTheme.colorScheme.primary)
-                                    }
-                                    if (open) {
-                                        items.forEach { summary ->
-                                            HorizontalDivider()
-                                            RoutineRow(
-                                                summary,
-                                                onOpen = { onOpenRoutine(summary.routine.id) },
-                                                onStart = { onStartRoutine(summary.routine.id) },
-                                            )
-                                        }
-                                    }
+                            CategoryCard(
+                                title = "$category (${items.size})",
+                                colorIndex = CategoryColorRepository.lookup(colors, category),
+                                open = open,
+                                onToggle = { expanded[category] = !open },
+                                onPickColor = { pickingColorFor = category },
+                            ) {
+                                items.forEachIndexed { index, summary ->
+                                    if (index > 0) HorizontalDivider()
+                                    RoutineRow(
+                                        summary,
+                                        onOpen = { onOpenRoutine(summary.routine.id) },
+                                        onStart = { onStartRoutine(summary.routine.id) },
+                                    )
                                 }
                             }
                         }

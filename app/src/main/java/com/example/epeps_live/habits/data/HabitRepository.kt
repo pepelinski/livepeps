@@ -57,8 +57,10 @@ class HabitRepository(private val dao: HabitDao) {
 
     suspend fun hasAnswer(habitId: Long, date: LocalDate): Boolean = dao.getEntry(habitId, date) != null
 
-    suspend fun addHabit(name: String, question: String, mode: HabitMode, today: LocalDate): Long =
-        dao.insertHabit(Habit(name = name.trim(), question = question.trim(), mode = mode, createdAt = today))
+    suspend fun addHabit(name: String, question: String, mode: HabitMode, colorIndex: Int, today: LocalDate): Long =
+        dao.insertHabit(
+            Habit(name = name.trim(), question = question.trim(), mode = mode, colorIndex = colorIndex, createdAt = today),
+        )
 
     /** Records an answer for [date]; passing null clears it back to "unanswered". */
     suspend fun setOutcome(habitId: Long, date: LocalDate, outcome: Outcome?) {
@@ -78,10 +80,10 @@ class HabitRepository(private val dao: HabitDao) {
         ).also { dao.updateHabit(it) }
     }
 
-    /** Name, question and type. Answers are neutral outcomes, so changing the type needs no data change. */
-    suspend fun updateDetails(habitId: Long, name: String, question: String, mode: HabitMode): Habit? {
+    /** Name, question, type and colour. Answers are neutral outcomes, so changing the type needs no data change. */
+    suspend fun updateDetails(habitId: Long, name: String, question: String, mode: HabitMode, colorIndex: Int): Habit? {
         val habit = dao.getHabit(habitId) ?: return null
-        return habit.copy(name = name.trim(), question = question.trim(), mode = mode)
+        return habit.copy(name = name.trim(), question = question.trim(), mode = mode, colorIndex = colorIndex)
             .also { dao.updateHabit(it) }
     }
 

@@ -38,7 +38,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.epeps_live.exercises.data.CategoryColorRepository
 import com.example.epeps_live.exercises.data.ExerciseKind
+import com.example.epeps_live.ui.ColorDot
 import com.example.epeps_live.exercises.domain.ExerciseFormat
 import com.example.epeps_live.gambler.domain.Gambler
 import com.example.epeps_live.gambler.domain.GamblerFilters
@@ -59,6 +61,7 @@ fun GamblerScreen(viewModel: GamblerViewModel, onSelectTab: (String) -> Unit, on
     val pick by viewModel.pick.collectAsStateWithLifecycle()
     val spins by viewModel.spins.collectAsStateWithLifecycle()
     val alerts by viewModel.alerts.collectAsStateWithLifecycle()
+    val colors by viewModel.categoryColors.collectAsStateWithLifecycle()
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var rolling by remember { mutableStateOf(false) }
     var rollName by remember { mutableStateOf("") }
@@ -98,11 +101,14 @@ fun GamblerScreen(viewModel: GamblerViewModel, onSelectTab: (String) -> Unit, on
                             textAlign = TextAlign.Center,
                         )
                         else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(
-                                result.exercise.category + if (result.exercise.equipment != "None") " | ${result.exercise.equipment}" else "",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ColorDot(CategoryColorRepository.lookup(colors, result.exercise.category), size = 14.dp)
+                                Text(
+                                    result.exercise.category + if (result.exercise.equipment != "None") " | ${result.exercise.equipment}" else "",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             Text(result.exercise.name, fontSize = 36.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                             if (result.exercise.kind == ExerciseKind.TIMED) {
                                 ExerciseCountdown(

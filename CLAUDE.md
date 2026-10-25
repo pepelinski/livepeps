@@ -164,6 +164,20 @@ shows "due in 30 h" under 72 hours, has reminders, and sits on the widget). What
 - Notifications open screens through the intent extra `MainActivity.EXTRA_DESTINATION` (a route such as `review` or
   `timer/run`); the activity navigates there once.
 
+## Colours (implemented 2026-10-25)
+- **Palette** (`ui/ColorPalette`): 20 colours chosen from a **5 x 4 grid** (`ColorPickerDialog`, plus "No colour").
+  Stored as the palette *index* (-1 = none), so a shade can be tuned later without touching saved data.
+  `ColorDot` is the round swatch (an empty outlined circle means none; tapping it opens the picker).
+- **Habits** have their own colour (`habits.colorIndex`, set in the new / edit habit form): a coloured bar on the habit
+  card and the accent colour of its reminder notification (`setColor`, which tints the small icon and app name; Android
+  does not allow colouring a whole ordinary notification).
+- **Categories** have a colour by name in `category_colors` (database v13), **shared by exercises and routines** (so
+  "Cardio" is one colour everywhere; names match ignoring case). `ui/CategoryCard` is the collapsible category section
+  used by both screens: a coloured bar on the left edge, a colour dot you tap to pick the colour, the name with its
+  count, and Show / Hide. The routine editor has "Colour of this category"; the gambler's result and the exercise
+  picker show the category's colour dot.
+- **Tasks keep their state colours** (green / amber / red) and have no personal colour, so the two do not compete.
+
 ## Function 3: Recurring tasks (implemented 2026-10-25, package `tasks`)
 Chores, bills and other things that fall due on a repeating schedule. Decisions made with the owner: both fixed and
 counted-from-last schedules, chosen per task; a task **stays overdue until it is done**; reminders come as **adjustable
@@ -331,10 +345,10 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 12 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 13 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
-    spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`, 11 to 12 added `tasks.dueMinutes` and `tasks.showInWidget`).
+    spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`, 11 to 12 added `tasks.dueMinutes` and `tasks.showInWidget`, 12 to 13 added `habits.colorIndex` and `category_colors`).
     Exported schemas are in `app/schemas` and must be committed with every schema change. New non-null columns
     need `@ColumnInfo(defaultValue = ...)` for auto-migration.
 - `HabitEntry(id, habitId, date, outcome: SUCCESS|FAILURE, value: Double?, note: String?, answeredAt)`

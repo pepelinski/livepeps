@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.epeps_live.data.AppDatabase
+import com.example.epeps_live.exercises.data.CategoryColorRepository
 import com.example.epeps_live.exercises.data.Exercise
 import com.example.epeps_live.exercises.data.ExerciseRepository
 import com.example.epeps_live.gambler.domain.Gambler
@@ -22,6 +23,11 @@ class GamblerViewModel(app: Application) : AndroidViewModel(app) {
     private val database = AppDatabase.get(app)
     private val exercises = ExerciseRepository(database.exerciseDao())
     private val timer = TimerRepository(database.timerDao())
+    private val colors = CategoryColorRepository(database.categoryColorDao())
+
+    /** Category colours (palette index by lower-case name), shared with the library and the routines. */
+    val categoryColors: StateFlow<Map<String, Int>> =
+        colors.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** The exercise library, read through its repository. */
     val library: StateFlow<List<Exercise>> =

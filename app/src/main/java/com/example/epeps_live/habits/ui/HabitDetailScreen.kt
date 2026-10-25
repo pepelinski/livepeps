@@ -69,7 +69,7 @@ fun HabitDetailScreen(
     onBack: () -> Unit,
     onSetReminder: (ReminderSettings) -> Unit,
     onSetOutcome: (LocalDate, Outcome?) -> Unit,
-    onEdit: (name: String, question: String, mode: HabitMode) -> Unit,
+    onEdit: (name: String, question: String, mode: HabitMode, colorIndex: Int) -> Unit,
     onTestNotification: () -> Unit,
     onSetArchived: (Boolean) -> Unit,
     onDelete: () -> Unit,
@@ -166,9 +166,10 @@ fun HabitDetailScreen(
                 initialName = habit.name,
                 initialQuestion = habit.question,
                 initialMode = habit.mode,
+                initialColor = habit.colorIndex,
                 onDismiss = { showEdit = false },
-                onConfirm = { name, question, mode ->
-                    onEdit(name, question, mode)
+                onConfirm = { name, question, mode, color ->
+                    onEdit(name, question, mode, color)
                     showEdit = false
                 },
             )

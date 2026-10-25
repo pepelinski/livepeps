@@ -39,7 +39,10 @@ import com.example.epeps_live.exercises.data.Exercise
 import com.example.epeps_live.exercises.data.ExerciseKind
 import com.example.epeps_live.exercises.domain.ExerciseFormat
 import com.example.epeps_live.routines.data.StepRow
+import com.example.epeps_live.exercises.data.CategoryColorRepository
 import com.example.epeps_live.routines.domain.RoutineCategories
+import com.example.epeps_live.ui.ColorDot
+import com.example.epeps_live.ui.ColorPickerDialog
 import com.example.epeps_live.ui.NumberDialog
 import com.example.epeps_live.ui.SuggestionRow
 
@@ -59,6 +62,8 @@ fun RoutineEditorScreen(
     val steps by remember(routineId) { viewModel.steps(routineId) }.collectAsStateWithLifecycle(initialValue = emptyList())
     val library by viewModel.library.collectAsStateWithLifecycle()
     val summaries by viewModel.summaries.collectAsStateWithLifecycle()
+    val colors by viewModel.categoryColors.collectAsStateWithLifecycle()
+    var pickingColor by remember { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var acting by remember { mutableStateOf<StepRow?>(null) }
     var editingAmount by remember { mutableStateOf<StepRow?>(null) }
@@ -104,6 +109,23 @@ fun RoutineEditorScreen(
                     category = it
                     viewModel.setCategory(r.id, it)
                 }
+                // The colour belongs to the category, so it is the same for every routine in it (and the exercises).
+                Row(
+                    Modifier.fillMaxWidth().clickable(enabled = category.isNotBlank()) { pickingColor = true }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ColorDot(CategoryColorRepository.lookup(colors, category))
+                    Text("Colour of this category", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            if (pickingColor) {
+                ColorPickerDialog(
+                    title = "Colour for ${category.ifBlank { "General" }}",
+                    selected = CategoryColorRepository.lookup(colors, category),
+                    onPick = { viewModel.setCategoryColor(category.ifBlank { "General" }, it); pickingColor = false },
+                    onDismiss = { pickingColor = false },
+                )
             }
 
             Card(Modifier.fillMaxWidth()) {
@@ -137,6 +159,7 @@ fun RoutineEditorScreen(
         if (picking) {
             ExercisePickerDialog(
                 library = library,
+                colors = colors,
                 count = steps.size,
                 onPick = { viewModel.addStep(r.id, it) },
                 onDone = { picking = false },
@@ -201,7 +224,13 @@ private fun ActionButton(label: String, enabled: Boolean = true, danger: Boolean
 
 /** The library as a list, grouped by category. Stays open so several exercises can be added in a row. */
 @Composable
-private fun ExercisePickerDialog(library: List<Exercise>, count: Int, onPick: (Exercise) -> Unit, onDone: () -> Unit) {
+private fun ExercisePickerDialog(
+    library: List<Exercise>,
+    colors: Map<String, Int>,
+    count: Int,
+    onPick: (Exercise) -> Unit,
+    onDone: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDone,
         title = { Text("Add exercises") },
@@ -213,7 +242,10 @@ private fun ExercisePickerDialog(library: List<Exercise>, count: Int, onPick: (E
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 library.groupBy { it.category }.toSortedMap(String.CASE_INSENSITIVE_ORDER).forEach { (category, items) ->
-                    Text(category, Modifier.padding(top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    Row(Modifier.padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ColorDot(CategoryColorRepository.lookup(colors, category), size = 12.dp)
+                        Text(category, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    }
                     items.forEach { exercise ->
                         Row(
                             Modifier.fillMaxWidth().clickable { onPick(exercise) }.padding(vertical = 10.dp),

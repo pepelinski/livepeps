@@ -63,18 +63,18 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     /** Call when the app comes to the foreground so a new day is picked up. */
     fun refreshToday() = Today.refresh()
 
-    fun addHabit(name: String, question: String, mode: HabitMode) {
+    fun addHabit(name: String, question: String, mode: HabitMode, colorIndex: Int) {
         if (name.isBlank()) return
         viewModelScope.launch {
             val q = question.ifBlank { defaultQuestion(mode) }
-            repository.addHabit(name, q, mode, today.value)
+            repository.addHabit(name, q, mode, colorIndex, today.value)
         }
     }
 
-    fun editHabit(habitId: Long, name: String, question: String, mode: HabitMode) {
+    fun editHabit(habitId: Long, name: String, question: String, mode: HabitMode, colorIndex: Int) {
         if (name.isBlank()) return
         viewModelScope.launch {
-            repository.updateDetails(habitId, name, question.ifBlank { defaultQuestion(mode) }, mode)
+            repository.updateDetails(habitId, name, question.ifBlank { defaultQuestion(mode) }, mode, colorIndex)
         }
     }
 

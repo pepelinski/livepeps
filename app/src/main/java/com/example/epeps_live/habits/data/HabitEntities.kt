@@ -38,6 +38,8 @@ data class Habit(
     @ColumnInfo(defaultValue = "1") val reminderIntervalDays: Int = 1,
     /** Day the last reminder was due; the next one is counted from here when tapering. */
     val lastReminderDate: LocalDate? = null,
+    /** Position in the colour palette, or -1 for no colour. Shown on the habit's card and as its notification accent. */
+    @ColumnInfo(defaultValue = "-1") val colorIndex: Int = -1,
 )
 
 /** Everything the user can configure about a habit's reminder, edited as one unit. */

@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import com.example.epeps_live.MainActivity
 import com.example.epeps_live.R
 import com.example.epeps_live.habits.data.Habit
+import com.example.epeps_live.ui.ColorPalette
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
@@ -60,6 +61,8 @@ object NotificationHelper {
         val channel = if (habit.reminderSilent) CHANNEL_SILENT else CHANNEL_NORMAL
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_habit)
+            // The habit's colour tints the icon and the app name, the part of a notification Android lets an app colour.
+            .apply { ColorPalette.argb(habit.colorIndex)?.let { setColor(it) } }
             .setContentTitle(habit.name)
             .setContentText(habit.question)
             .setContentIntent(open)
