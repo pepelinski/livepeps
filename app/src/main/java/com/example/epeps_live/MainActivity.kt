@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             val database = AppDatabase.get(applicationContext)
             StarterContentLoader(database).applyPending()
+            com.example.epeps_live.workouts.data.WorkoutRepository(database.workoutDao()).expandLegacyRoutineLines(database.routineDao())
             // Safety net: every task with reminders on has its next alarm, whatever happened since the last start.
             TaskReminderScheduler(applicationContext).rescheduleAll(TaskRepository(database.taskDao()).getAll())
             com.example.epeps_live.goals.reminders.GoalScheduler(applicationContext)
@@ -290,6 +291,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_DESTINATION = "destination"
     }
 }
+
 
 
 
