@@ -168,12 +168,13 @@ shows "due in 30 h" under 72 hours, has reminders, and sits on the widget). What
 - Starting it could later be tied to the sport log, so a logged training restarts the countdown automatically.
 
 ## Navigation (implemented)
-- A bottom bar (`ui/MainBottomBar.kt`) with four tabs: **Day**, **Habits**, **Sport**, **Tasks**. The **Sport** tab
+- A bottom bar (`ui/MainBottomBar.kt`) with five tabs: **Day**, **Habits**, **Sport**, **Tasks**, **More**. **More** is a small menu
+  with **Score** (all score tables) and **Settings** (the app-wide settings, see "Settings"). The **Sport** tab
   opens a menu (`sport/ui/SportScreen`, six cards) leading to **Timer** (the interval timer, moved here from its own tab on
   2026-12-28), **Routines**, **Gambler**, **Jump rope**, **Exercises** and **Log**; each of
   those has a Back button to the menu and keeps the Sport tab highlighted. Tapping the Sport tab while inside one of
-  them returns to the menu (handled in `MainActivity.goToTab`). One slot is left
-  (the bar holds five at most). A new function adds an item to the bar and a route in `MainActivity`.
+  them returns to the menu (handled in `MainActivity.goToTab`; the same for the Day and More sub-screens). The bar is full
+  (five is the maximum): a new function goes into a menu (Sport, More) or replaces a tab. A new route lives in `MainActivity`.
   Tab icons are small vector drawables, no icon library.
 - Notifications open screens through the intent extra `MainActivity.EXTRA_DESTINATION` (a route such as `review` or
   `timer/run`); the activity navigates there once.
@@ -274,16 +275,28 @@ an optional end time, a title, a colour, and optional connections to habits, tas
 - **Not built**: notifications driven by the blocks (habits keep their own reminders), quantity habits in a block (tap sets the target),
   a way to un-do a task through the block, a Lectures phase (to be defined by the owner).
 
+## Settings (implemented 2026-12-28, package `settings`)
+More tab, **Settings**: one screen of app-wide choices, stored in the database (so they travel with a backup): `app_settings`
+(key / value) and `message_lines` (database v23).
+- **Messages**: how often a message pops up (**Off / Now and then / Often (default) / Always**, `MessageFrequency`), and **Edit the
+  messages**: seven kinds (`MessageKind`: habit done, streak milestone, habit missed, long streak lost, task or goal done, overdue task
+  done, overdue reminder), each with its own list of lines to change, add, delete, try out ("Try one" shows it in the message bar) or
+  reset. The owner's lines replace the built-in ones of that kind; with none of their own the built-in ones are used. Placeholders:
+  `{n}` (days) in milestone and long-streak lines, `{name}` and `{status}` in the overdue reminder. `Feedback` keeps the loaded
+  settings (`Feedback.load` at app start and before anything speaks from a notification button or the widget).
+- **Habits**: where Morning and Midday end for the time-of-day grouping (`DayPartLimits`, default 10:00 and 17:00).
+- **Review** (the weekly review: switch, time, weekday, frequency; moved here from the Habits tab) and **Backup**.
+
 ## Messages (implemented 2026-10-25, package `feedback`)
 - Small encouraging / disappointed lines when a habit is answered or a task is done. `Encouragement` is pure and unit
-  tested: shown about 2 times in 3; streak milestones (3, 7, 14, 21, 30, 50, 100, 200, 365 days), a "no" ending a
-  streak of 7+, and finishing an overdue task are always shown. Never the same line twice in a row.
+  tested: shown about 2 times in 3 by default (a setting, see "Settings"); streak milestones (3, 7, 14, 21, 30, 50, 100, 200, 365 days),
+  a "no" ending a streak of 7+, and finishing an overdue task are always shown unless messages are off. Never the same line twice in a row.
 - In the app: `MessageBar` at the bottom of `MainActivity` fades by itself after 3.5 s (`MessageCenter.show`).
   From a notification button or the widget (app closed): a short system toast (`Feedback.toastSink`).
 - Once a day, opening the Tasks tab with something overdue gives a nudge about the worst one (`nudgeAboutOverdue`).
 
 ## Backup and restore (implemented 2026-10-25, package `backup`)
-- Settings screen (gear on the Habits page), **Backup** card: **Save a backup** writes a copy of the whole database
+- Settings screen (More tab), **Backup** card: **Save a backup** writes a copy of the whole database
   (`epeps_live.db`, after a WAL checkpoint) to a file chosen through the system file picker (`epeps-live-backup-DATE.db`);
   **Restore from a backup** picks such a file, checks it (SQLite header, has the `habits` table, version not newer than
   `AppDatabase.VERSION`), asks for confirmation, keeps the current database once as `before-restore.db` in the app's private
@@ -408,7 +421,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 22 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 23 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
     spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`, 11 to 12 added `tasks.dueMinutes` and `tasks.showInWidget`, 12 to 13 added `habits.colorIndex` and `category_colors`).
@@ -460,7 +473,10 @@ once. The card shows "Right now: every 3rd day" (or when fading starts).
   its colour, "Other" for names not in the library such as Jump rope; categories alphabetical, Other last). Old lines logged before v18 have the routine's name as the exercise.
 - **Score screen** keeps only the summaries: `SportScoreSource` has **Sessions** (All sport / Interval timer / Jump rope /
   Routines / Gambler; Week / Month / Total; a routine run counts once) and **Time** (timer and jump rope only);
-  `GoalsScoreSource` has **Weekly goals** (This week "2 / 3", In a row, Best). Weeks run Monday to Sunday; empty tables are left out.
+  `GoalsScoreSource` has **Weekly goals** (This week "2 / 3", In a row, Best). `TasksScoreSource` has **Tasks / Done** (per task:
+  done this month, in total, and the share done before it was overdue; fed by `task_completions`, which logs every "done" from
+  2026-12-28 on, so older ones are not counted). Weeks run Monday to Sunday; empty tables are left out. The Score screen is opened from
+  the More tab.
 - `data/Today.kt` is the shared current-date flow; the activity refreshes it on resume.
 - The habits top bar is: Review (text, left), Score (text) and a settings gear (vector `ic_settings`, no icon library).
 

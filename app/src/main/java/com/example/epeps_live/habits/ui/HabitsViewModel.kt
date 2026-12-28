@@ -1,4 +1,4 @@
-﻿package com.example.epeps_live.habits.ui
+package com.example.epeps_live.habits.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -35,6 +35,15 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     val habits: StateFlow<List<HabitWithStats>?> =
         repository.observe(today)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Where Morning, Midday and Evening end on the Habits tab (a setting). */
+    val dayPartLimits: StateFlow<com.example.epeps_live.habits.domain.DayPartLimits> =
+        com.example.epeps_live.settings.data.SettingsRepository(AppDatabase.get(app).settingsDao()).let { settings ->
+            kotlinx.coroutines.flow.combine(
+                settings.observeInt(com.example.epeps_live.settings.data.SettingsRepository.KEY_MORNING_END, 10 * 60),
+                settings.observeInt(com.example.epeps_live.settings.data.SettingsRepository.KEY_MIDDAY_END, 17 * 60),
+            ) { morning, midday -> com.example.epeps_live.habits.domain.DayPartLimits(morning, midday) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.epeps_live.habits.domain.DayPartLimits())
 
     private val reviewScheduler = ReviewScheduler(app)
 

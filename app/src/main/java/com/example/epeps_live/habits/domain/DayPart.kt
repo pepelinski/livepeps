@@ -2,6 +2,9 @@ package com.example.epeps_live.habits.domain
 
 import com.example.epeps_live.habits.data.Habit
 
+/** Where the day parts end, in minutes after midnight. Set in Settings. */
+data class DayPartLimits(val morningEnd: Int = 10 * 60, val middayEnd: Int = 17 * 60)
+
 /**
  * The part of the day a habit belongs to, taken from its reminder time, so the Habits tab can follow the day: morning
  * routine first, then midday, then the evening. A habit without a reminder is "Anytime". [colorIndex] is a palette
@@ -15,11 +18,11 @@ enum class DayPart(val label: String, val colorIndex: Int) {
     ;
 
     companion object {
-        /** Before 10:00 is morning, until 17:00 midday, after that evening. */
-        fun of(habit: Habit): DayPart = when {
+        /** Before the morning limit (10:00 unless changed in Settings) is morning, until the midday limit (17:00) midday, after that evening. */
+        fun of(habit: Habit, limits: DayPartLimits = DayPartLimits()): DayPart = when {
             !habit.reminderEnabled -> ANYTIME
-            habit.reminderMinutes < 10 * 60 -> MORNING
-            habit.reminderMinutes < 17 * 60 -> MIDDAY
+            habit.reminderMinutes < limits.morningEnd -> MORNING
+            habit.reminderMinutes < limits.middayEnd -> MIDDAY
             else -> EVENING
         }
     }

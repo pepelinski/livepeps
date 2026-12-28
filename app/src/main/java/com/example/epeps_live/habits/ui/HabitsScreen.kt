@@ -1,4 +1,4 @@
-﻿package com.example.epeps_live.habits.ui
+package com.example.epeps_live.habits.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,6 +73,7 @@ fun HabitsScreen(
     onOpenReview: () -> Unit,
 ) {
     val habits by viewModel.habits.collectAsStateWithLifecycle()
+    val limits by viewModel.dayPartLimits.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
     var showAchieved by rememberSaveable { mutableStateOf(false) }
 
@@ -126,7 +127,7 @@ fun HabitsScreen(
                 if (byTime) {
                     // Along the day: the morning routine first. Inside a group the reminder time decides, then the shortest streak.
                     for (part in DayPart.entries) {
-                        val section = active.filter { DayPart.of(it.habit) == part }
+                        val section = active.filter { DayPart.of(it.habit, limits) == part }
                             .sortedWith(compareBy({ it.habit.reminderMinutes }, { it.stats.currentStreak }, { it.habit.id }))
                         if (section.isEmpty()) continue
                         item(key = "part_${part.name}") {

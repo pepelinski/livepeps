@@ -62,6 +62,9 @@ fun GlobalSettingsScreen(
     pools: com.example.epeps_live.feedback.MessagePools,
     onFrequency: (com.example.epeps_live.feedback.MessageFrequency) -> Unit,
     onOpenMessages: () -> Unit,
+    dayPartLimits: com.example.epeps_live.habits.domain.DayPartLimits,
+    onMorningEnd: (Int) -> Unit,
+    onMiddayEnd: (Int) -> Unit,
     reviewSettings: ReviewSettings,
     onChangeReview: (ReviewSettings) -> Unit,
     onTestReview: () -> Unit,
@@ -80,8 +83,33 @@ fun GlobalSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MessagesSection(pools, onFrequency, onOpenMessages)
+            HabitsSettingsSection(dayPartLimits, onMorningEnd, onMiddayEnd)
             ReviewSettingsSection(reviewSettings, onChangeReview, onTestReview)
             BackupCard()
+        }
+    }
+}
+
+/** How the habits are grouped by time of day on the Habits tab: where the morning and the midday end. */
+@Composable
+private fun HabitsSettingsSection(limits: com.example.epeps_live.habits.domain.DayPartLimits, onMorningEnd: (Int) -> Unit, onMiddayEnd: (Int) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    fun pick(current: Int, onPicked: (Int) -> Unit) {
+        android.app.TimePickerDialog(context, { _, h, m -> onPicked(h * 60 + m) }, current / 60, current % 60, true).show()
+    }
+    fun hhmm(m: Int) = "%02d:%02d".format(m / 60, m % 60)
+    Text("Habits", style = MaterialTheme.typography.titleMedium)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("The Habits tab groups habits by the time of their reminder into Morning, Midday and Evening.", style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Morning ends at ${hhmm(limits.morningEnd)}")
+                TextButton(onClick = { pick(limits.morningEnd, onMorningEnd) }) { Text("Change") }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Midday ends at ${hhmm(limits.middayEnd)}")
+                TextButton(onClick = { pick(limits.middayEnd, onMiddayEnd) }) { Text("Change") }
+            }
         }
     }
 }

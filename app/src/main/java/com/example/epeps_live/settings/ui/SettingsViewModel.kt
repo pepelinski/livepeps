@@ -10,6 +10,7 @@ import com.example.epeps_live.feedback.MessageCenter
 import com.example.epeps_live.feedback.MessageFrequency
 import com.example.epeps_live.feedback.MessageKind
 import com.example.epeps_live.feedback.MessagePools
+import com.example.epeps_live.habits.domain.DayPartLimits
 import com.example.epeps_live.settings.data.SettingsRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,21 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     val pools: StateFlow<MessagePools> =
         repository.observePools().onEach { Feedback.use(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, MessagePools())
+
+    /** Where Morning and Midday end for the grouping of habits on the Habits tab. */
+    val dayPartLimits: StateFlow<DayPartLimits> =
+        kotlinx.coroutines.flow.combine(
+            repository.observeInt(SettingsRepository.KEY_MORNING_END, 10 * 60),
+            repository.observeInt(SettingsRepository.KEY_MIDDAY_END, 17 * 60),
+        ) { morning, midday -> DayPartLimits(morning, midday) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DayPartLimits())
+
+    fun setMorningEnd(minutes: Int) {
+        viewModelScope.launch { repository.putInt(SettingsRepository.KEY_MORNING_END, minutes) }
+    }
+
+    fun setMiddayEnd(minutes: Int) {
+        viewModelScope.launch { repository.putInt(SettingsRepository.KEY_MIDDAY_END, minutes) }
+    }
 
     fun setFrequency(frequency: MessageFrequency) {
         viewModelScope.launch { repository.setFrequency(frequency) }

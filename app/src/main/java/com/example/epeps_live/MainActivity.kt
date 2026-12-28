@@ -191,10 +191,14 @@ class MainActivity : ComponentActivity() {
                         val settings by habitsViewModel.reviewSettings.collectAsStateWithLifecycle()
                         settings?.let {
                             val pools by settingsViewModel.pools.collectAsStateWithLifecycle()
+                            val limits by settingsViewModel.dayPartLimits.collectAsStateWithLifecycle()
                             com.example.epeps_live.settings.ui.GlobalSettingsScreen(
                                 pools = pools,
                                 onFrequency = settingsViewModel::setFrequency,
                                 onOpenMessages = { nav.navigate("settings/messages") },
+                                dayPartLimits = limits,
+                                onMorningEnd = settingsViewModel::setMorningEnd,
+                                onMiddayEnd = settingsViewModel::setMiddayEnd,
                                 reviewSettings = it,
                                 onChangeReview = habitsViewModel::setReviewSettings,
                                 onTestReview = habitsViewModel::sendTestReview,

@@ -1,4 +1,4 @@
-﻿package com.example.epeps_live.score
+package com.example.epeps_live.score
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -18,6 +18,7 @@ class ScoreViewModel(app: Application) : AndroidViewModel(app) {
     private val sources: List<ScoreSource> = listOf(
         HabitsScoreSource(HabitRepository(database.habitDao())),
         com.example.epeps_live.workouts.score.SportScoreSource(com.example.epeps_live.workouts.data.WorkoutRepository(database.workoutDao())),
+        com.example.epeps_live.tasks.score.TasksScoreSource(com.example.epeps_live.tasks.data.TaskRepository(database.taskDao())),
         com.example.epeps_live.goals.score.GoalsScoreSource(com.example.epeps_live.goals.data.GoalRepository(database.goalDao())),
     )
 
