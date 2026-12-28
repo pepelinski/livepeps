@@ -71,8 +71,6 @@ fun HabitsScreen(
     onSelectTab: (String) -> Unit,
     onOpenHabit: (Long) -> Unit,
     onOpenReview: () -> Unit,
-    onOpenScore: () -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
     val habits by viewModel.habits.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
@@ -100,12 +98,6 @@ fun HabitsScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Habits") },
                 navigationIcon = { TextButton(onClick = onOpenReview) { Text("Review") } },
-                actions = {
-                    TextButton(onClick = onOpenScore) { Text("Score") }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
-                    }
-                },
             )
         },
         bottomBar = { MainBottomBar("habits", onSelectTab) },
@@ -431,6 +423,7 @@ private fun ModeOption(label: String, selected: Boolean, onSelect: () -> Unit) {
         Text(label, Modifier.padding(start = 8.dp))
     }
 }
+
 
 
 

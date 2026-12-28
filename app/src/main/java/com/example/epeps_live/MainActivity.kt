@@ -38,7 +38,6 @@ import com.example.epeps_live.habits.ui.HabitDetailScreen
 import com.example.epeps_live.habits.ui.HabitsScreen
 import com.example.epeps_live.habits.ui.HabitsViewModel
 import com.example.epeps_live.habits.ui.ReviewScreen
-import com.example.epeps_live.habits.ui.SettingsScreen
 import com.example.epeps_live.routines.ui.RoutineEditorScreen
 import com.example.epeps_live.routines.ui.RoutineRunScreen
 import com.example.epeps_live.routines.ui.RoutinesScreen
@@ -100,6 +99,9 @@ class MainActivity : ComponentActivity() {
                     if (route == "sport" && here != null && here in sportScreens) {
                         // Tapping Sport while inside one of its screens returns to the Sport menu.
                         nav.popBackStack("sport", inclusive = false)
+                    } else if (route == "more" && here != null && (here == "score" || here.startsWith("settings"))) {
+                        // The score and settings screens belong to the More tab.
+                        nav.popBackStack("more", inclusive = false)
                     } else if (route == "day" && here != null && here.startsWith("day/")) {
                         // The same for the layout screens of the Day tab.
                         nav.popBackStack("day", inclusive = false)
@@ -163,9 +165,10 @@ class MainActivity : ComponentActivity() {
                             onSelectTab = goToTab,
                             onOpenHabit = { nav.navigate("habit/$it") },
                             onOpenReview = { nav.navigate("review") },
-                            onOpenScore = { nav.navigate("score") },
-                            onOpenSettings = { nav.navigate("settings") },
                         )
+                    }
+                    composable("more") {
+                        com.example.epeps_live.settings.ui.MoreScreen(onSelectTab = goToTab, onOpen = { nav.navigate(it) })
                     }
                     composable("score") {
                         val scoreViewModel: ScoreViewModel = viewModel()
@@ -185,9 +188,9 @@ class MainActivity : ComponentActivity() {
                     composable("settings") {
                         val settings by habitsViewModel.reviewSettings.collectAsStateWithLifecycle()
                         settings?.let {
-                            SettingsScreen(
-                                settings = it,
-                                onChange = habitsViewModel::setReviewSettings,
+                            com.example.epeps_live.settings.ui.GlobalSettingsScreen(
+                                reviewSettings = it,
+                                onChangeReview = habitsViewModel::setReviewSettings,
                                 onTestReview = habitsViewModel::sendTestReview,
                                 onBack = { nav.popBackStack() },
                             )
@@ -333,6 +336,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_DESTINATION = "destination"
     }
 }
+
 
 
 

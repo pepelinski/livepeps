@@ -1,4 +1,4 @@
-package com.example.epeps_live.habits.ui
+﻿package com.example.epeps_live.habits.ui
 
 import android.Manifest
 import android.app.TimePickerDialog
@@ -42,15 +42,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** App-wide settings. For now only the review; more sections can be added below it. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The weekly review's settings (switch, time, weekday, frequency, test), shown inside the global Settings screen. */
 @Composable
-fun SettingsScreen(
-    settings: ReviewSettings,
-    onChange: (ReviewSettings) -> Unit,
-    onTestReview: () -> Unit,
-    onBack: () -> Unit,
-) {
+fun ReviewSettingsSection(settings: ReviewSettings, onChange: (ReviewSettings) -> Unit, onTestReview: () -> Unit) {
     val context = LocalContext.current
     var permissionDenied by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -61,19 +55,6 @@ fun SettingsScreen(
             permissionDenied = true
         }
     }
-
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Settings") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
-            )
-        },
-    ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
             Text("Review", style = MaterialTheme.typography.titleMedium)
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -154,8 +135,4 @@ fun SettingsScreen(
                     TextButton(onClick = onTestReview) { Text("Send test notification") }
                 }
             }
-
-            com.example.epeps_live.backup.BackupCard()
-        }
-    }
 }

@@ -1,4 +1,4 @@
-package com.example.epeps_live.ui
+﻿package com.example.epeps_live.ui
 
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -39,5 +39,12 @@ fun MainBottomBar(selected: String, onSelect: (String) -> Unit) {
             icon = { Icon(painterResource(R.drawable.ic_repeat), contentDescription = null) },
             label = { Text("Tasks") },
         )
+        NavigationBarItem(
+            selected = selected == "more",
+            onClick = { onSelect("more") },
+            icon = { Icon(painterResource(R.drawable.ic_more), contentDescription = null) },
+            label = { Text("More") },
+        )
     }
 }
+
