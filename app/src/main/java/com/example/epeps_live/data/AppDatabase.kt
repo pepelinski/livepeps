@@ -21,6 +21,13 @@ import com.example.epeps_live.habits.data.ReviewSettings
 import com.example.epeps_live.routines.data.Routine
 import com.example.epeps_live.routines.data.RoutineDao
 import com.example.epeps_live.routines.data.RoutineStep
+import com.example.epeps_live.day.data.DayBlock
+import com.example.epeps_live.day.data.DayBlockLink
+import com.example.epeps_live.day.data.DayBlockStateRow
+import com.example.epeps_live.day.data.DayDao
+import com.example.epeps_live.day.data.DayOverride
+import com.example.epeps_live.day.data.DayPlanEntry
+import com.example.epeps_live.day.data.DayPreset
 import com.example.epeps_live.goals.data.Goal
 import com.example.epeps_live.goals.data.GoalCompletion
 import com.example.epeps_live.goals.data.GoalDao
@@ -46,6 +53,7 @@ import java.time.LocalDate
         Routine::class, RoutineStep::class,
         Task::class, CategoryColor::class,
         Goal::class, GoalCompletion::class, WorkoutLog::class,
+        DayPreset::class, DayBlock::class, DayBlockLink::class, DayPlanEntry::class, DayOverride::class, DayBlockStateRow::class,
     ],
     version = AppDatabase.VERSION,
     autoMigrations = [
@@ -69,6 +77,7 @@ import java.time.LocalDate
         AutoMigration(from = 17, to = 18), // workout_log.routine, reps, session
         AutoMigration(from = 18, to = 19), // habits.target, habits.unit
         AutoMigration(from = 19, to = 20), // habits.reminderFade, habits.fadeIntervalDays
+        AutoMigration(from = 20, to = 21), // new tables day_presets, day_blocks, day_block_links, day_plan, day_overrides, day_block_states
     ],
     exportSchema = true,
 )
@@ -81,6 +90,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun goalDao(): GoalDao
     abstract fun workoutDao(): WorkoutDao
+    abstract fun dayDao(): DayDao
     abstract fun categoryColorDao(): CategoryColorDao
 
     companion object {
@@ -97,7 +107,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
 
         /** The schema version; every schema change raises it and adds an auto-migration above. */
-        const val VERSION = 20
+        const val VERSION = 21
 
         const val FILE_NAME = "epeps_live.db"
 
