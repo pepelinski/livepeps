@@ -22,13 +22,6 @@ class StarterPack4Test {
     }
 
     @Test
-    fun coreRoutinesLastExactlyTenFifteenAndThirtyMinutes() {
-        assertEquals(10 * 60, seconds(routine("Runner core, 10 min")))
-        assertEquals(15 * 60, seconds(routine("Runner core, 15 min")))
-        assertEquals(30 * 60, seconds(routine("Runner core, 30 min")))
-    }
-
-    @Test
     fun theTenMinuteJumpRopeIsFiftySecondsOnFifteenOff() {
         val steps = routine("Jump rope, 10 min").steps.filter { it.name == "Skipping rope" }
         assertEquals(9, steps.size)
@@ -46,15 +39,9 @@ class StarterPack4Test {
     }
 
     @Test
-    fun theTenMinuteCoreRoutineHasNoRepeats() {
-        val names = routine("Runner core, 10 min").steps.map { it.name }
-        assertEquals(names.size, names.toSet().size)
-    }
-
-    @Test
     fun thesePacksRoutinesRunByThemselvesAndAreFiledUnderTheirCategories() {
         assertTrue(pack.routines.all { it.autoRun })
-        assertEquals(setOf("Jump rope", "Core"), pack.routines.map { it.category }.toSet())
+        assertEquals(setOf("Jump rope"), pack.routines.map { it.category }.toSet())
     }
 
     @Test

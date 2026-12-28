@@ -101,13 +101,13 @@ class StarterContentTest {
     @Test
     fun aPhoneFromBeforeVersionsCountsAsVersionOneAndOnlyGetsTheNewPacks() {
         val legacy = SportSettings(starterLoaded = true, starterVersion = 0)
-        assertEquals(listOf(2, 3, 4), StarterContent.pending(legacy).map { it.version })
+        assertEquals(listOf(2, 3, 4, 5), StarterContent.pending(legacy).map { it.version })
     }
 
     @Test
     fun aPhoneThatHasPackTwoGetsTheCategoryPackAndTheNewerOnes() {
         val withTwo = SportSettings(starterLoaded = true, starterVersion = 2)
-        assertEquals(listOf(3, 4), StarterContent.pending(withTwo).map { it.version })
+        assertEquals(listOf(3, 4, 5), StarterContent.pending(withTwo).map { it.version })
     }
 
     // ---- routine categories ----

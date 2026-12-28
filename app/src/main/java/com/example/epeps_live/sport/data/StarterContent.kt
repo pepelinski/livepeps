@@ -28,6 +28,8 @@ data class StarterPack(
     val routines: List<StarterRoutine>,
     val recategorize: Map<String, String> = emptyMap(),
     val describe: Map<String, String> = emptyMap(),
+    /** Routines (by name) taken off phones that received them from an earlier pack. */
+    val retire: List<String> = emptyList(),
 )
 
 object StarterContent {
@@ -284,7 +286,7 @@ object StarterContent {
     )
 
     /** All packs, oldest first. Add a new pack here with a higher version to ship new content with an update. */
-    val packs: List<StarterPack> = listOf(pack1, pack2, pack3, StarterPack4.pack)
+    val packs: List<StarterPack> = listOf(pack1, pack2, pack3, StarterPack4.pack, StarterPack5.pack)
 
     /**
      * The packs a phone still has to receive. A phone that got the first starter list before versions existed has

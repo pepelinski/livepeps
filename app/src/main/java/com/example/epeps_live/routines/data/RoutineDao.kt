@@ -51,6 +51,9 @@ abstract class RoutineDao {
     @Query("DELETE FROM routines WHERE id = :id")
     abstract suspend fun deleteRoutine(id: Long)
 
+    @Query("DELETE FROM routines WHERE lower(name) = lower(:name)")
+    abstract suspend fun deleteByName(name: String)
+
     @Query("DELETE FROM routine_steps WHERE routineId = :routineId")
     abstract suspend fun deleteSteps(routineId: Long)
 

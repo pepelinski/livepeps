@@ -78,11 +78,13 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
   to fix up earlier content without duplicating it.
 - **Pack 4** (2026-12-28, `StarterPack4`): 7 new core exercises (heel taps, reverse plank, plank jacks, hollow rock, windshield wipers,
   plank with leg lift, side plank leg lift), a description for 100 existing exercises (`StarterPack.describe`, applied only where the
-  description is empty), and six routines that run by themselves: category **Jump rope** (10 min: 9 x 50 s on, 15 s off; 15 min;
-  20 min build-up that grows to 75 s intervals and ends in 30 s and 20 s ones) and category **Core** (runner core in 10 min with no
-  repeats, 15 min and 30 min). Their lengths are checked to the second by `StarterPack4Test`. The core routines are my own; the three
-  videos the owner named could only be read by title, not by their exercise lists. From pack 4 on a routine step may go beyond an
-  exercise's range (the range only steers the gambler).
+  description is empty), and three routines that run by themselves: category **Jump rope** (10 min: 9 x 50 s on, 15 s off; 15 min;
+  20 min build-up that grows to 75 s intervals and ends in 30 s and 20 s ones); their lengths are checked by `StarterPack4Test`. From
+  pack 4 on a routine step may go beyond an exercise's range (the range only steers the gambler).
+- **Pack 5** (2026-12-28, `StarterPack5`): the Core routines **Ben runs core** (24 moves, 45 s on / 15 s off) and **Philly core** (warm-up, six
+  moves 40 s on / 20 s off twice, cool-down), built from move lists the owner copied from two videos; they run by themselves, so every
+  move is a timed exercise (reps-only ones got a "(timed)" twin). `StarterPack.retire` deletes routines by name from phones: it removed
+  the first, self-made "Runner core" routines of pack 4. Some move names were unclear and have no description (Plank dive, Leg kicks, Dying turtle).
 - **To ship new content later**: add a `StarterPack` with the next version to `StarterContent.packs`. The unit test
   `StarterContentTest` checks that names are unique, ranges valid, every routine step names a real exercise within
   its range, and which packs a phone still needs.

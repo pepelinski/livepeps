@@ -4,12 +4,9 @@ import com.example.epeps_live.exercises.data.Exercise
 import com.example.epeps_live.exercises.data.ExerciseKind.TIMED
 
 /**
- * Pack 4 (2026-12-28): a Jump rope category (10, 15 and 20 minutes of intervals) and a Core category (runner core in
- * 10, 15 and 30 minutes), seven new core exercises, and a short description for the exercises whose name alone does not
- * say where to start and what to move. Every routine here runs by itself: timed steps start on their own, with the rests.
- *
- * The three core routines are my own, in the lengths of three runner-core videos the owner named; they are not copies of
- * those videos, whose exercise lists could not be read.
+ * Pack 4 (2026-12-28): a Jump rope category (10, 15 and 20 minutes of intervals), seven new core exercises, and a short
+ * description for the exercises whose name alone does not say where to start and what to move. Every routine here runs
+ * by itself: timed steps start on their own, with the rests. (The core routines built here first were replaced by pack 5.)
  */
 internal object StarterPack4 {
     private fun core(name: String, min: Int, max: Int, description: String) =
@@ -51,47 +48,6 @@ internal object StarterPack4 {
             listOf(s("Skipping rope", 30, 15), s("Skipping rope", 40, 15), s("Skipping rope", 50, 15), s("Skipping rope", 60, 20), s("Skipping rope", 60, 20)) +
             times(3, "Skipping rope", 75, 25) + times(4, "Skipping rope", 60, 20) +
             times(3, "Skipping rope", 30, 10) + times(2, "Skipping rope", 20, 10) + s("Walk on the spot", 15),
-        autoRun = true,
-    )
-
-    // ---- Core for runners: 600, 900 and 1800 seconds ----
-
-    private val core10 = StarterRoutine(
-        "Runner core, 10 min", "Core",
-        listOf(
-            s("Plank", 45, 15), s("Mountain climbers", 45, 15), s("Heel taps", 45, 15), s("Flutter kicks", 45, 15),
-            s("Hollow hold", 45, 15), s("Side plank leg lift (both sides)", 60, 15), s("Reverse plank", 45, 15),
-            s("Plank jacks", 45, 15), s("Hollow rock", 45, 15), s("Windshield wipers", 45),
-        ),
-        autoRun = true,
-    )
-
-    private val core15 = StarterRoutine(
-        "Runner core, 15 min", "Core",
-        listOf(
-            s("Plank", 45, 15), s("Mountain climbers", 45, 15), s("Heel taps", 45, 15), s("Flutter kicks", 45, 15),
-            s("Hollow hold", 45, 15), s("Side plank leg lift (both sides)", 45, 15), s("Reverse plank", 45, 15),
-            s("Plank jacks", 45, 15), s("Bear plank hold", 45, 15), s("Hollow rock", 45, 15), s("Windshield wipers", 45, 15),
-            s("Plank with leg lift (alternating)", 45, 15), s("Mountain climbers", 45, 15), s("Flutter kicks", 45, 15),
-            s("Child's pose", 60),
-        ),
-        autoRun = true,
-    )
-
-    private val core30 = StarterRoutine(
-        "Runner core, 30 min", "Core",
-        listOf(s("Cat-cow", 60), s("Walk on the spot", 60)) +
-            List(3) {
-                listOf(
-                    s("Plank", 45, 15), s("Mountain climbers", 45, 15), s("Heel taps", 45, 15), s("Flutter kicks", 45, 15),
-                    s("Hollow hold", 45, 15), s("Windshield wipers", 45, 45),
-                )
-            }.flatten() +
-            listOf(
-                s("Side plank leg lift (both sides)", 60, 15), s("Reverse plank", 45, 15), s("Plank with leg lift (alternating)", 60, 15),
-                s("Plank jacks", 45, 15), s("Hollow rock", 45, 15),
-                s("Hip flexor stretch", 60), s("Hamstring stretch", 60), s("Child's pose", 60),
-            ),
         autoRun = true,
     )
 
@@ -211,7 +167,7 @@ internal object StarterPack4 {
     val pack = StarterPack(
         version = 4,
         exercises = newExercises,
-        routines = listOf(jumpRope10, jumpRope15, jumpRope20, core10, core15, core30),
+        routines = listOf(jumpRope10, jumpRope15, jumpRope20),
         describe = descriptions,
     )
 }

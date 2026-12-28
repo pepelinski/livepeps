@@ -43,6 +43,8 @@ class StarterContentLoader(private val database: AppDatabase) {
             routineNames += starter.name.lowercase()
         }
 
+        for (name in pack.retire) routines.deleteByName(name)
+
         // Routines that arrived with an earlier pack and are still uncategorised get filed now.
         for ((name, category) in pack.recategorize) routines.recategorizeIfDefault(name, category)
 
