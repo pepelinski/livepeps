@@ -1,15 +1,46 @@
+# Build output
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
+.gradle/
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Machine-specific
+local.properties
+.DS_Store
+Thumbs.db
+
+# Android Studio / IntelliJ (keep the shared project settings, drop the personal ones)
+/.idea/caches/
+/.idea/libraries/
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+/.idea/deploymentTargetDropDown.xml
+/.idea/shelf/
+
+# Signing keys and passwords: never commit these
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+google-services.json
+
+# Personal data: app databases and backups (backups live in D:\Android_backups, outside the project)
+*.db
+*.db-wal
+*.db-shm
+epeps-live-backup-*
+
+# Logs and scratch files
+*.log
+hs_err_pid*
+/scratch/
