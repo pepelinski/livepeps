@@ -59,6 +59,9 @@ private fun MoreTile(title: String, subtitle: String, icon: Int, onClick: () -> 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlobalSettingsScreen(
+    pools: com.example.epeps_live.feedback.MessagePools,
+    onFrequency: (com.example.epeps_live.feedback.MessageFrequency) -> Unit,
+    onOpenMessages: () -> Unit,
     reviewSettings: ReviewSettings,
     onChangeReview: (ReviewSettings) -> Unit,
     onTestReview: () -> Unit,
@@ -76,6 +79,7 @@ fun GlobalSettingsScreen(
             Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            MessagesSection(pools, onFrequency, onOpenMessages)
             ReviewSettingsSection(reviewSettings, onChangeReview, onTestReview)
             BackupCard()
         }

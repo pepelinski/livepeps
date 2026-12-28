@@ -1,4 +1,4 @@
-﻿package com.example.epeps_live.tasks.widget
+package com.example.epeps_live.tasks.widget
 
 import android.content.Context
 import android.content.Intent
@@ -80,6 +80,7 @@ class CompleteTaskAction : ActionCallback {
         val repository = TaskRepository(AppDatabase.get(app).taskDao())
         val wasOverdue = repository.get(taskId)?.let { TaskSchedule.dueAt(it).isBefore(LocalDateTime.now()) } ?: false
         TaskNotifications.dismiss(app, taskId)
+        Feedback.load(app)
         Feedback.taskDone(wasOverdue, Feedback.toastSink(app))
         repository.markDone(taskId, LocalDateTime.now())?.let { TaskReminderScheduler(app).schedule(it) }
         TasksWidget().updateAll(app)

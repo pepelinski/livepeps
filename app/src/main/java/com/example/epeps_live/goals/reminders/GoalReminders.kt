@@ -125,6 +125,7 @@ class GoalReceiver : BroadcastReceiver() {
                     ACTION_DONE -> {
                         repository.setDone(goalId, today, true)
                         GoalNotifications.dismiss(app, goalId)
+                        Feedback.load(app)
                         Feedback.taskDone(false, Feedback.toastSink(app))
                     }
                 }

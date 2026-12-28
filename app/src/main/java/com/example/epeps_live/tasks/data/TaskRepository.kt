@@ -1,4 +1,4 @@
-package com.example.epeps_live.tasks.data
+﻿package com.example.epeps_live.tasks.data
 
 import com.example.epeps_live.tasks.domain.TaskSchedule
 import kotlinx.coroutines.flow.Flow
@@ -8,6 +8,9 @@ class TaskRepository(private val dao: TaskDao) {
     fun observeAll(): Flow<List<Task>> = dao.observeAll()
 
     fun observe(id: Long): Flow<Task?> = dao.observe(id)
+
+    /** Every time a task was marked done, oldest first. */
+    fun observeCompletions(): Flow<List<TaskCompletion>> = dao.observeCompletions()
 
     suspend fun getAll(): List<Task> = dao.getAll()
 
@@ -28,8 +31,11 @@ class TaskRepository(private val dao: TaskDao) {
     /** Marks the task done at [doneAt] and moves its due moment forward. Returns the updated task, or null if it is gone. */
     suspend fun markDone(id: Long, doneAt: LocalDateTime): Task? {
         val task = dao.get(id) ?: return null
+        // Overdue at the moment it is done? Remembered for the task score.
+        val late = TaskSchedule.dueAt(task).isBefore(doneAt)
         val updated = task.withDue(TaskSchedule.nextDue(task, doneAt)).copy(lastDone = doneAt.toLocalDate())
         dao.update(updated)
+        dao.insertCompletion(TaskCompletion(taskId = id, doneOn = doneAt.toLocalDate(), late = late))
         return updated
     }
 
@@ -44,3 +50,4 @@ class TaskRepository(private val dao: TaskDao) {
         return copy(dueDate = due.toLocalDate(), dueMinutes = minutes)
     }
 }
+

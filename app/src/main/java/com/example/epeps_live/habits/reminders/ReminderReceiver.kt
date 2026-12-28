@@ -1,4 +1,4 @@
-﻿package com.example.epeps_live.habits.reminders
+package com.example.epeps_live.habits.reminders
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -63,6 +63,7 @@ class ReminderReceiver : BroadcastReceiver() {
         // A "no" ends the streak and with it the fading, so the next reminder is back to normal.
         repository.refreshFade(habitId, LocalDate.now())?.let { ReminderScheduler(context).schedule(it) }
         // The app is not open here, so the message comes as a short system pop-up.
+        Feedback.load(context)
         Feedback.habitAnswered(yes = outcome == Outcome.SUCCESS, streak = null, sink = Feedback.toastSink(context))
     }
 
@@ -75,6 +76,7 @@ class ReminderReceiver : BroadcastReceiver() {
         repository.refreshFade(habitId, LocalDate.now())?.let { ReminderScheduler(context).schedule(it) }
         if (!QuantityRules.decided(habit.mode, habit.target, before) && QuantityRules.decided(habit.mode, habit.target, before + 1)) {
             NotificationHelper.dismiss(context, habitId)
+            Feedback.load(context)
             Feedback.habitAnswered(yes = habit.mode == HabitMode.DO, streak = null, sink = Feedback.toastSink(context))
         }
     }

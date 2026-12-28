@@ -44,6 +44,30 @@ object MessageCenter {
 object Feedback {
     private var last: String? = null
 
+    /** How often and what to say: the settings, as last loaded or changed. Built-in defaults until then. */
+    @Volatile
+    var pools: MessagePools = MessagePools()
+        private set
+
+    @Volatile
+    private var loaded = false
+
+    /** Called by the settings screens whenever the owner changes the messages. */
+    fun use(newPools: MessagePools) {
+        pools = newPools
+        loaded = true
+    }
+
+    /**
+     * Makes sure the settings are loaded; cheap after the first time. The app calls it at start and every place that can
+     * speak without the app on screen (notification buttons, the widget) calls it first.
+     */
+    suspend fun load(context: Context) {
+        if (loaded) return
+        val repository = com.example.epeps_live.settings.data.SettingsRepository(com.example.epeps_live.data.AppDatabase.get(context).settingsDao())
+        use(repository.loadPools())
+    }
+
     private fun emit(text: String?, sink: (String) -> Unit) {
         if (text == null) return
         last = text
@@ -52,15 +76,15 @@ object Feedback {
 
     /** [streak]: for yes the streak including this answer, for no the streak it just ended; null when unknown. */
     fun habitAnswered(yes: Boolean, streak: Int?, sink: (String) -> Unit, random: Random = Random.Default) {
-        emit(if (yes) Encouragement.habitYes(streak, random, last) else Encouragement.habitNo(streak, random, last), sink)
+        emit(if (yes) Encouragement.habitYes(streak, random, last, pools) else Encouragement.habitNo(streak, random, last, pools), sink)
     }
 
     fun taskDone(wasOverdue: Boolean, sink: (String) -> Unit, random: Random = Random.Default) {
-        emit(Encouragement.taskDone(wasOverdue, random, last), sink)
+        emit(Encouragement.taskDone(wasOverdue, random, last, pools), sink)
     }
 
     fun overdueNudge(name: String, status: String, sink: (String) -> Unit, random: Random = Random.Default) {
-        emit(Encouragement.overdueNudge(name, status, random, last), sink)
+        emit(Encouragement.overdueNudge(name, status, random, last, pools), sink)
     }
 
     /** Messages from places where the app is not on screen. */

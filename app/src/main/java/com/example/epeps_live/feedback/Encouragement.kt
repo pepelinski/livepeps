@@ -5,9 +5,11 @@ import kotlin.random.Random
 /**
  * The little messages that pop up after you answer a habit or finish a task: encouraging when you did it, funny and
  * a bit disappointed when you did not. Pure code so the rules are tested:
- * - Most of the time (about 2 in 3) a message appears, at random, so it stays a surprise.
- * - It always appears for a streak milestone, for a "no" that ends a long streak, and for finishing an overdue task.
+ * - How often a message appears is a setting ([MessageFrequency]; by default about 2 in 3), at random, so it stays a surprise.
+ * - It always appears for a streak milestone, for a "no" that ends a long streak, and for finishing an overdue task,
+ *   unless messages are switched off.
  * - The same line is never shown twice in a row.
+ * - The lines come from [MessagePools]: the built-in ones below, or the owner's own.
  */
 object Encouragement {
     /** Streak lengths that always get a message. */
@@ -16,33 +18,45 @@ object Encouragement {
     /** A "no" that ends a streak of at least this many days always gets a message. */
     const val BIG_SLIP = 7
 
-    private const val CHANCE = 2.0 / 3
+    private fun chance(pools: MessagePools) = pools.frequency.chance
 
     /** After a habit answered yes. [newStreak] is the streak including this yes, or null when it is not known. */
-    fun habitYes(newStreak: Int?, random: Random, last: String? = null): String? {
+    fun habitYes(newStreak: Int?, random: Random, last: String? = null, pools: MessagePools = MessagePools()): String? {
+        if (pools.frequency == MessageFrequency.OFF) return null
         val milestone = newStreak != null && newStreak in MILESTONES
-        if (!milestone && random.nextDouble() >= CHANCE) return null
-        val pool = if (milestone) MILESTONE.map { it.replace("{n}", newStreak.toString()) } else YES
+        if (!milestone && random.nextDouble() >= chance(pools)) return null
+        val pool = if (milestone) pools.linesOf(MessageKind.MILESTONE).map { it.replace("{n}", newStreak.toString()) } else pools.linesOf(MessageKind.HABIT_YES)
         return pick(pool, random, last)
     }
 
     /** After a habit answered no (for an avoid habit this is a slip). [lostStreak] is the streak it just ended. */
-    fun habitNo(lostStreak: Int?, random: Random, last: String? = null): String? {
+    fun habitNo(lostStreak: Int?, random: Random, last: String? = null, pools: MessagePools = MessagePools()): String? {
+        if (pools.frequency == MessageFrequency.OFF) return null
         val big = lostStreak != null && lostStreak >= BIG_SLIP
-        if (!big && random.nextDouble() >= CHANCE) return null
-        val pool = if (big) BIG_SLIP_MESSAGES.map { it.replace("{n}", lostStreak.toString()) } else NO
+        if (!big && random.nextDouble() >= chance(pools)) return null
+        val pool = if (big) pools.linesOf(MessageKind.BIG_SLIP).map { it.replace("{n}", lostStreak.toString()) } else pools.linesOf(MessageKind.HABIT_NO)
         return pick(pool, random, last)
     }
 
     /** After a task is marked done; finishing an overdue one always gets a message. */
-    fun taskDone(wasOverdue: Boolean, random: Random, last: String? = null): String? {
-        if (!wasOverdue && random.nextDouble() >= CHANCE) return null
-        return pick(if (wasOverdue) TASK_LATE else TASK_DONE, random, last)
+    fun taskDone(wasOverdue: Boolean, random: Random, last: String? = null, pools: MessagePools = MessagePools()): String? {
+        if (pools.frequency == MessageFrequency.OFF) return null
+        if (!wasOverdue && random.nextDouble() >= chance(pools)) return null
+        return pick(pools.linesOf(if (wasOverdue) MessageKind.TASK_LATE else MessageKind.TASK_DONE), random, last)
     }
 
-    /** A gentle nag about an overdue task. The caller limits it to once a day. */
-    fun overdueNudge(name: String, status: String, random: Random, last: String? = null): String =
-        pick(NUDGE.map { it.replace("{name}", name).replace("{status}", status) }, random, last)
+    /** A gentle nag about an overdue task, or null when messages are off. The caller limits it to once a day. */
+    fun overdueNudge(name: String, status: String, random: Random, last: String? = null, pools: MessagePools = MessagePools()): String? {
+        if (pools.frequency == MessageFrequency.OFF) return null
+        return pick(pools.linesOf(MessageKind.NUDGE).map { it.replace("{name}", name).replace("{status}", status) }, random, last)
+    }
+
+    /** A sample of [kind] with the placeholders filled in, for the "Try one" button. */
+    fun sample(kind: MessageKind, pools: MessagePools, random: Random = Random.Default): String =
+        pick(
+            pools.linesOf(kind).map { it.replace("{n}", "12").replace("{name}", "Clean the bathroom").replace("{status}", "overdue by 2 days") },
+            random, null,
+        )
 
     private fun pick(pool: List<String>, random: Random, last: String?): String =
         pool.filter { it != last }.ifEmpty { pool }.random(random)

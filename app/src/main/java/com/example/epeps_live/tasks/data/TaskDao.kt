@@ -1,4 +1,4 @@
-package com.example.epeps_live.tasks.data
+﻿package com.example.epeps_live.tasks.data
 
 import androidx.room.Dao
 import androidx.room.Insert
@@ -27,6 +27,13 @@ abstract class TaskDao {
     @Update
     abstract suspend fun update(task: Task)
 
+    @Insert
+    abstract suspend fun insertCompletion(completion: TaskCompletion)
+
+    @Query("SELECT * FROM task_completions ORDER BY doneOn, id")
+    abstract fun observeCompletions(): Flow<List<TaskCompletion>>
+
     @Query("DELETE FROM tasks WHERE id = :id")
     abstract suspend fun delete(id: Long)
 }
+

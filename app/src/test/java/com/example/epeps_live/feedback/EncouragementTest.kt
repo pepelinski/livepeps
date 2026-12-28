@@ -104,8 +104,8 @@ class EncouragementTest {
         val random = Random(6)
         repeat(50) {
             val text = Encouragement.overdueNudge("Clean the bathroom", "overdue by 2 days", random)
-            assertTrue(text.contains("Clean the bathroom"))
-            assertTrue(text.contains("overdue by 2 days"))
+            assertTrue(text!!.contains("Clean the bathroom"))
+            assertTrue(text!!.contains("overdue by 2 days"))
         }
     }
 

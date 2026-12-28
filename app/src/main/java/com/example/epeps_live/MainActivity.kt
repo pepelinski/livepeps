@@ -1,4 +1,4 @@
-﻿package com.example.epeps_live
+package com.example.epeps_live
 
 import android.content.Intent
 import android.os.Bundle
@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
     private val habitsViewModel: HabitsViewModel by viewModels()
     private val timerViewModel: TimerViewModel by viewModels()
     private val dayViewModel: com.example.epeps_live.day.ui.DayViewModel by viewModels()
+    private val settingsViewModel: com.example.epeps_live.settings.ui.SettingsViewModel by viewModels()
 
     /** A route asked for by a notification; consumed once by the navigation host. */
     private var pendingDestination by mutableStateOf<String?>(null)
@@ -71,6 +72,7 @@ class MainActivity : ComponentActivity() {
         // Built-in exercises and routines: receives any content pack this phone does not have yet (a no-op otherwise).
         lifecycleScope.launch(Dispatchers.IO) {
             val database = AppDatabase.get(applicationContext)
+            com.example.epeps_live.feedback.Feedback.load(applicationContext)
             StarterContentLoader(database).applyPending()
             com.example.epeps_live.workouts.data.WorkoutRepository(database.workoutDao()).expandLegacyRoutineLines(database.routineDao())
             // Safety net: every task with reminders on has its next alarm, whatever happened since the last start.
@@ -188,10 +190,36 @@ class MainActivity : ComponentActivity() {
                     composable("settings") {
                         val settings by habitsViewModel.reviewSettings.collectAsStateWithLifecycle()
                         settings?.let {
+                            val pools by settingsViewModel.pools.collectAsStateWithLifecycle()
                             com.example.epeps_live.settings.ui.GlobalSettingsScreen(
+                                pools = pools,
+                                onFrequency = settingsViewModel::setFrequency,
+                                onOpenMessages = { nav.navigate("settings/messages") },
                                 reviewSettings = it,
                                 onChangeReview = habitsViewModel::setReviewSettings,
                                 onTestReview = habitsViewModel::sendTestReview,
+                                onBack = { nav.popBackStack() },
+                            )
+                        }
+                    }
+                    composable("settings/messages") {
+                        val pools by settingsViewModel.pools.collectAsStateWithLifecycle()
+                        com.example.epeps_live.settings.ui.MessageKindsScreen(
+                            pools = pools,
+                            onBack = { nav.popBackStack() },
+                            onOpenKind = { nav.navigate("settings/messages/${it.name}") },
+                        )
+                    }
+                    composable("settings/messages/{kind}") { entry ->
+                        val pools by settingsViewModel.pools.collectAsStateWithLifecycle()
+                        val kind = com.example.epeps_live.feedback.MessageKind.entries.firstOrNull { it.name == entry.arguments?.getString("kind") }
+                        if (kind != null) {
+                            com.example.epeps_live.settings.ui.MessageEditorScreen(
+                                kind = kind,
+                                pools = pools,
+                                onSave = { settingsViewModel.saveLines(kind, it) },
+                                onReset = { settingsViewModel.resetLines(kind) },
+                                onTryOne = { settingsViewModel.tryOne(kind) },
                                 onBack = { nav.popBackStack() },
                             )
                         }

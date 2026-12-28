@@ -31,6 +31,10 @@ import com.example.epeps_live.day.data.DayPhase
 import com.example.epeps_live.day.data.DayPhaseAddon
 import com.example.epeps_live.day.data.DayPhasePlan
 import com.example.epeps_live.day.data.DayPreset
+import com.example.epeps_live.settings.data.AppSetting
+import com.example.epeps_live.settings.data.MessageLine
+import com.example.epeps_live.settings.data.SettingsDao
+import com.example.epeps_live.tasks.data.TaskCompletion
 import com.example.epeps_live.goals.data.Goal
 import com.example.epeps_live.goals.data.GoalCompletion
 import com.example.epeps_live.goals.data.GoalDao
@@ -57,6 +61,7 @@ import java.time.LocalDate
         Task::class, CategoryColor::class,
         Goal::class, GoalCompletion::class, WorkoutLog::class,
         DayPreset::class, DayBlock::class, DayBlockLink::class, DayPhase::class, DayPhasePlan::class, DayPhaseAddon::class, DayOverride::class, DayBlockStateRow::class,
+        AppSetting::class, MessageLine::class, TaskCompletion::class,
     ],
     version = AppDatabase.VERSION,
     autoMigrations = [
@@ -83,6 +88,7 @@ import java.time.LocalDate
         AutoMigration(from = 20, to = 21), // new tables day_presets, day_blocks, day_block_links, day_plan, day_overrides, day_block_states
         // day_plan becomes per-phase (day_phases, day_phase_plan, day_phase_addons), day_presets.isAddon, habits.reminderDayOffset
         AutoMigration(from = 21, to = 22, spec = DayPhasesMigration::class),
+        AutoMigration(from = 22, to = 23), // new tables app_settings, message_lines, task_completions
     ],
     exportSchema = true,
 )
@@ -96,6 +102,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun goalDao(): GoalDao
     abstract fun workoutDao(): WorkoutDao
     abstract fun dayDao(): DayDao
+    abstract fun settingsDao(): SettingsDao
     abstract fun categoryColorDao(): CategoryColorDao
 
     companion object {
@@ -112,7 +119,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
 
         /** The schema version; every schema change raises it and adds an auto-migration above. */
-        const val VERSION = 22
+        const val VERSION = 23
 
         const val FILE_NAME = "epeps_live.db"
 
@@ -142,6 +149,7 @@ class Converters {
     @TypeConverter
     fun toEpochDay(date: LocalDate?): Long? = date?.toEpochDay()
 }
+
 
 
 
