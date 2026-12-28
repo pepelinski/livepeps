@@ -61,6 +61,7 @@ import com.example.epeps_live.ui.theme.Epeps_liveTheme
 class MainActivity : ComponentActivity() {
     private val habitsViewModel: HabitsViewModel by viewModels()
     private val timerViewModel: TimerViewModel by viewModels()
+    private val dayViewModel: com.example.epeps_live.day.ui.DayViewModel by viewModels()
 
     /** A route asked for by a notification; consumed once by the navigation host. */
     private var pendingDestination by mutableStateOf<String?>(null)
@@ -99,9 +100,12 @@ class MainActivity : ComponentActivity() {
                     if (route == "sport" && here != null && here in sportScreens) {
                         // Tapping Sport while inside one of its screens returns to the Sport menu.
                         nav.popBackStack("sport", inclusive = false)
+                    } else if (route == "day" && here != null && here.startsWith("day/")) {
+                        // The same for the layout screens of the Day tab.
+                        nav.popBackStack("day", inclusive = false)
                     } else {
                         nav.navigate(route) {
-                            popUpTo("habits") { saveState = true }
+                            popUpTo("day") { saveState = true }
                             launchSingleTop = true
                             restoreState = true
                         }
@@ -115,7 +119,32 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Box(Modifier.fillMaxSize()) {
-                NavHost(nav, startDestination = "habits") {
+                NavHost(nav, startDestination = "day") {
+                    composable("day") {
+                        com.example.epeps_live.day.ui.DayScreen(
+                            dayViewModel,
+                            onSelectTab = goToTab,
+                            onOpenLayouts = { nav.navigate("day/layouts") },
+                        )
+                    }
+                    composable("day/layouts") {
+                        com.example.epeps_live.day.ui.DayLayoutsScreen(
+                            dayViewModel,
+                            onBack = { nav.popBackStack() },
+                            onOpenPreset = { nav.navigate("day/layout/$it") },
+                        )
+                    }
+                    composable(
+                        "day/layout/{id}",
+                        arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                    ) { entry ->
+                        com.example.epeps_live.day.ui.DayPresetEditorScreen(
+                            presetId = entry.arguments?.getLong("id") ?: -1L,
+                            viewModel = dayViewModel,
+                            onBack = { nav.popBackStack() },
+                            onOpenPreset = { nav.navigate("day/layout/$it") { popUpTo("day/layouts") } },
+                        )
+                    }
                     composable("habits") {
                         HabitsScreen(
                             habitsViewModel,

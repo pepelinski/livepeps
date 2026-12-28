@@ -16,6 +16,12 @@ import com.example.epeps_live.R
 fun MainBottomBar(selected: String, onSelect: (String) -> Unit) {
     NavigationBar {
         NavigationBarItem(
+            selected = selected == "day",
+            onClick = { onSelect("day") },
+            icon = { Icon(painterResource(R.drawable.ic_day), contentDescription = null) },
+            label = { Text("Day") },
+        )
+        NavigationBarItem(
             selected = selected == "habits",
             onClick = { onSelect("habits") },
             icon = { Icon(painterResource(R.drawable.ic_stat_habit), contentDescription = null) },
