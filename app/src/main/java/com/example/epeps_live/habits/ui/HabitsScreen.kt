@@ -52,8 +52,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.epeps_live.habits.data.AmountSpec
+import android.content.Context
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.platform.LocalContext
 import com.example.epeps_live.habits.data.HabitMode
 import com.example.epeps_live.habits.data.HabitType
+import com.example.epeps_live.habits.domain.DayPart
 import com.example.epeps_live.habits.domain.QuantityRules
 import com.example.epeps_live.ui.NumberDialog
 import androidx.compose.material3.LinearProgressIndicator
@@ -73,6 +77,23 @@ fun HabitsScreen(
     val habits by viewModel.habits.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
     var showAchieved by rememberSaveable { mutableStateOf(false) }
+
+    // How the list is grouped is remembered: by time of day (default) or Do / Avoid.
+    val prefs = LocalContext.current.getSharedPreferences("habits_ui", Context.MODE_PRIVATE)
+    var byTime by remember { mutableStateOf(prefs.getBoolean("by_time", true)) }
+    val setByTime: (Boolean) -> Unit = { value ->
+        byTime = value
+        prefs.edit().putBoolean("by_time", value).apply()
+    }
+    val card: @Composable (HabitWithStats) -> Unit = { item ->
+        HabitCard(
+            item,
+            onOpen = { onOpenHabit(item.habit.id) },
+            onAnswer = { yes -> viewModel.answer(item, yes) },
+            onChangeAmount = { delta -> viewModel.changeAmount(item, delta) },
+            onSetAmount = { amount -> viewModel.setTodayAmount(item, amount) },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -100,22 +121,36 @@ fun HabitsScreen(
             }
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                for ((mode, title) in listOf(HabitMode.DO to "Do", HabitMode.AVOID to "Avoid")) {
-                    // Shortest current streak first: the habits being struggled with are on top (on equal streaks, today's unanswered ones first, then creation order).
-                    val section = list.filter { it.habit.mode == mode && !it.habit.archived }.sortedWith(compareBy({ it.stats.currentStreak }, { it.todayOutcome != null }))
-                    if (section.isEmpty()) continue
-                    item(key = "header_$title") { SectionHeader(title) }
-                    items(section, key = { it.habit.id }) { item ->
-                        HabitCard(
-                            item,
-                            onOpen = { onOpenHabit(item.habit.id) },
-                            onAnswer = { yes -> viewModel.answer(item, yes) },
-                            onChangeAmount = { delta -> viewModel.changeAmount(item, delta) },
-                            onSetAmount = { amount -> viewModel.setTodayAmount(item, amount) },
-                        )
+                item(key = "view_switch") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = byTime, onClick = { setByTime(true) }, label = { Text("By time of day") })
+                        FilterChip(selected = !byTime, onClick = { setByTime(false) }, label = { Text("Do and avoid") })
+                    }
+                }
+                val active = list.filter { !it.habit.archived }
+                if (byTime) {
+                    // Along the day: the morning routine first. Inside a group the reminder time decides, then the shortest streak.
+                    for (part in DayPart.entries) {
+                        val section = active.filter { DayPart.of(it.habit) == part }
+                            .sortedWith(compareBy({ it.habit.reminderMinutes }, { it.stats.currentStreak }, { it.habit.id }))
+                        if (section.isEmpty()) continue
+                        item(key = "part_${part.name}") {
+                            GroupHeader(part.label, part.colorIndex, done = section.count { it.todayOutcome != null }, total = section.size)
+                        }
+                        items(section, key = { it.habit.id }) { item -> card(item) }
+                    }
+                } else {
+                    for ((mode, title) in listOf(HabitMode.DO to "Do", HabitMode.AVOID to "Avoid")) {
+                        // Shortest current streak first: the habits being struggled with are on top (on equal streaks, today's unanswered ones first, then creation order).
+                        val section = active.filter { it.habit.mode == mode }.sortedWith(compareBy({ it.stats.currentStreak }, { it.todayOutcome != null }))
+                        if (section.isEmpty()) continue
+                        item(key = "header_$title") {
+                            GroupHeader(title, if (mode == HabitMode.DO) 9 else 0, done = section.count { it.todayOutcome != null }, total = section.size)
+                        }
+                        items(section, key = { it.habit.id }) { item -> card(item) }
                     }
                 }
 
@@ -168,6 +203,31 @@ private fun AchievedCard(item: HabitWithStats, onOpen: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+    }
+}
+
+/**
+ * A coloured band over a group of habits: a thick bar in the group's colour, the title, and how many of the group are
+ * answered today. It turns green-ish and says "all done" when every habit in the group has an answer.
+ */
+@Composable
+private fun GroupHeader(title: String, colorIndex: Int, done: Int, total: Int) {
+    val color = ColorPalette.color(colorIndex) ?: MaterialTheme.colorScheme.outline
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .background(color.copy(alpha = 0.18f), RoundedCornerShape(12.dp)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(8.dp).height(40.dp).background(color, RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp)))
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 12.dp))
+        Text(
+            if (done == total) "all done" else "$done / $total",
+            style = MaterialTheme.typography.titleSmall,
+            color = if (done == total) yesColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = 14.dp),
+        )
     }
 }
 
