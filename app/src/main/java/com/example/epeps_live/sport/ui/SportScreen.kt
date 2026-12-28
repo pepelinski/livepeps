@@ -22,8 +22,8 @@ import com.example.epeps_live.R
 import com.example.epeps_live.ui.MainBottomBar
 
 /**
- * The Sport tab: a short menu of what to do and what was done. The interval timer keeps its own tab, because it is a
- * tool you start from anywhere; these belong together and share the exercise library.
+ * The Sport tab: a short menu of everything to do with training (the interval timer, routines, the gamblers, the
+ * exercise library) and of what was done (the log).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,6 +36,7 @@ fun SportScreen(onSelectTab: (String) -> Unit, onOpen: (String) -> Unit) {
             Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            SportTile("Timer", "Interval timer with presets", R.drawable.ic_timer) { onOpen("timer") }
             SportTile("Routines", "Step through a list of exercises", R.drawable.ic_list) { onOpen("routines") }
             SportTile("Gambler", "Spin for a random exercise", R.drawable.ic_casino) { onOpen("gambler") }
             SportTile("Jump rope", "Spin for a random jump rope workout", R.drawable.ic_repeat) { onOpen("jumprope") }

@@ -9,8 +9,8 @@ import androidx.compose.ui.res.painterResource
 import com.example.epeps_live.R
 
 /**
- * One tab per function. The sport screens (routines, gambler, exercises) share the Sport tab and are reached
- * from its menu. A new function adds an item here and a route in MainActivity.
+ * One tab per function. The sport screens (timer, routines, gamblers, exercises, log) share the Sport tab and are
+ * reached from its menu. A new function adds an item here and a route in MainActivity.
  */
 @Composable
 fun MainBottomBar(selected: String, onSelect: (String) -> Unit) {
@@ -20,12 +20,6 @@ fun MainBottomBar(selected: String, onSelect: (String) -> Unit) {
             onClick = { onSelect("habits") },
             icon = { Icon(painterResource(R.drawable.ic_stat_habit), contentDescription = null) },
             label = { Text("Habits") },
-        )
-        NavigationBarItem(
-            selected = selected == "timer",
-            onClick = { onSelect("timer") },
-            icon = { Icon(painterResource(R.drawable.ic_timer), contentDescription = null) },
-            label = { Text("Timer") },
         )
         NavigationBarItem(
             selected = selected == "sport",

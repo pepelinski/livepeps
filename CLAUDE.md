@@ -168,10 +168,11 @@ shows "due in 30 h" under 72 hours, has reminders, and sits on the widget). What
 - Starting it could later be tied to the sport log, so a logged training restarts the countdown automatically.
 
 ## Navigation (implemented)
-- A bottom bar (`ui/MainBottomBar.kt`) with four tabs: **Habits**, **Timer**, **Sport**, **Tasks**. The **Sport** tab
-  opens a menu (`sport/ui/SportScreen`, five cards) leading to **Routines**, **Gambler**, **Jump rope**, **Exercises** and **Log**; each of
+- A bottom bar (`ui/MainBottomBar.kt`) with three tabs: **Habits**, **Sport**, **Tasks**. The **Sport** tab
+  opens a menu (`sport/ui/SportScreen`, six cards) leading to **Timer** (the interval timer, moved here from its own tab on
+  2026-12-28), **Routines**, **Gambler**, **Jump rope**, **Exercises** and **Log**; each of
   those has a Back button to the menu and keeps the Sport tab highlighted. Tapping the Sport tab while inside one of
-  them returns to the menu (handled in `MainActivity.goToTab`). The interval timer keeps its own tab. One slot is left
+  them returns to the menu (handled in `MainActivity.goToTab`). Two slots are left
   (the bar holds five at most). A new function adds an item to the bar and a route in `MainActivity`.
   Tab icons are small vector drawables, no icon library.
 - Notifications open screens through the intent extra `MainActivity.EXTRA_DESTINATION` (a route such as `review` or

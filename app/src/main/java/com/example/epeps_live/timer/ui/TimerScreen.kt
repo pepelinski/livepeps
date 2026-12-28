@@ -43,7 +43,7 @@ import com.example.epeps_live.ui.MainBottomBar
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TimerScreen(viewModel: TimerViewModel, onSelectTab: (String) -> Unit, onOpenRun: () -> Unit) {
+fun TimerScreen(viewModel: TimerViewModel, onSelectTab: (String) -> Unit, onBack: () -> Unit, onOpenRun: () -> Unit) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val overrides by viewModel.draftOverrides.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -54,8 +54,13 @@ fun TimerScreen(viewModel: TimerViewModel, onSelectTab: (String) -> Unit, onOpen
     var showSave by remember { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("Timer") }) },
-        bottomBar = { MainBottomBar("timer", onSelectTab) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Timer") },
+                navigationIcon = { androidx.compose.material3.TextButton(onClick = onBack) { Text("Back") } },
+            )
+        },
+        bottomBar = { MainBottomBar("sport", onSelectTab) },
     ) { padding ->
         val d = draft
         if (d == null) {

@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 // One tab per function; switching keeps each tab's own back stack.
-                val sportScreens = setOf("routines", "gambler", "jumprope", "exercises", "log")
+                val sportScreens = setOf("timer", "routines", "gambler", "jumprope", "exercises", "log")
                 val goToTab: (String) -> Unit = { route ->
                     val here = nav.currentDestination?.route
                     if (route == "sport" && here != null && here in sportScreens) {
@@ -173,7 +173,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     composable("timer") {
-                        TimerScreen(timerViewModel, onSelectTab = goToTab, onOpenRun = openRun)
+                        TimerScreen(timerViewModel, onSelectTab = goToTab, onBack = { nav.popBackStack() }, onOpenRun = openRun)
                     }
                     composable("tasks") {
                         val tasksViewModel: TasksViewModel = viewModel()
