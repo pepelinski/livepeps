@@ -84,7 +84,7 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
 - **Pack 5** (2026-12-28, `StarterPack5`): the Core routines **Ben runs core** (24 moves, 45 s on / 15 s off) and **Philly core** (warm-up, six
   moves 40 s on / 20 s off twice, cool-down), built from move lists the owner copied from two videos; they run by themselves, so every
   move is a timed exercise (reps-only ones got a "(timed)" twin). `StarterPack.retire` deletes routines by name from phones: it removed
-  the first, self-made "Runner core" routines of pack 4. Some move names were unclear and have no description (Plank dive, Leg kicks, Dying turtle).
+  the first, self-made "Runner core" routines of pack 4. Leg kicks has no description yet (move unclear).
 - **To ship new content later**: add a `StarterPack` with the next version to `StarterContent.packs`. The unit test
   `StarterContentTest` checks that names are unique, ranges valid, every routine step names a real exercise within
   its range, and which packs a phone still needs.

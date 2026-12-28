@@ -17,7 +17,7 @@ internal object StarterPack5 {
 
     private val newExercises = listOf(
         // Ben runs core. Descriptions left empty where the move could not be told from its name.
-        core("Plank dive", ""),
+        core("Plank dive", "In a side plank, reach the top arm to the sky, then thread it under your body, turning into a plank. Switch."),
         core("Russian twist (timed)", "Sit, lean back, feet up, knees bent. Turn the chest and hands from side to side."),
         core("Air cycling", "Lie on your back, shoulders lifted. Pedal the legs in the air."),
         core("Row crunch", "Lie on your back, arms overhead. Sit up, pulling the knees in and the arms to the shins, then lie back."),
@@ -37,7 +37,7 @@ internal object StarterPack5 {
         core("Side plank hip dips (timed)", "On your forearm in a side plank. Dip the hip to the floor and lift it again. Half the time per side."),
         core("Bird dog (timed)", "On hands and knees. Reach one arm forward and the opposite leg back, in line with your back. Switch."),
         core("Shoulder taps (timed)", "In a high plank, feet wide. Tap one shoulder with the opposite hand, hips stay still, alternate."),
-        core("Dying turtle", ""),
+        core("Dying turtle", "On your back, left knee and hip at 90 degrees, right hand on the knee. Extend left arm and right leg long, return. Switch."),
     )
 
     /** Ben Runs Core: 24 steps of 45 s on, 15 s off (no rest after the last). Side moves and single-leg moves appear once per side. */
