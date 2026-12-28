@@ -17,7 +17,7 @@ internal object StarterPack5 {
 
     private val newExercises = listOf(
         // Ben runs core. Descriptions left empty where the move could not be told from its name.
-        core("Plank dive", "In a side plank, reach the top arm to the sky, then thread it under your body, turning into a plank. Switch."),
+        core("Plank dive", "In a side plank, top arm to the sky. Thread it under your body, rotating the trunk, then back up. Stay on one side."),
         core("Russian twist (timed)", "Sit, lean back, feet up, knees bent. Turn the chest and hands from side to side."),
         core("Air cycling", "Lie on your back, shoulders lifted. Pedal the legs in the air."),
         core("Row crunch", "Lie on your back, arms overhead. Sit up, pulling the knees in and the arms to the shins, then lie back."),
