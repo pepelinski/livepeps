@@ -1,12 +1,15 @@
-﻿package com.example.epeps_live.sport.data
+package com.example.epeps_live.sport.data
 
 import com.example.epeps_live.exercises.data.Exercise
 import com.example.epeps_live.exercises.data.ExerciseKind.REPS
 import com.example.epeps_live.exercises.data.ExerciseKind.TIMED
 import com.example.epeps_live.exercises.data.SportSettings
 
-/** A ready-made routine: steps are (exercise name, amount in reps or seconds). */
-data class StarterRoutine(val name: String, val category: String, val steps: List<Pair<String, Int>>)
+/** One step of a ready-made routine: an exercise, its amount in reps or seconds, and the rest after it (routines that run by themselves). */
+data class StarterStep(val name: String, val amount: Int, val restAfter: Int = 0)
+
+/** A ready-made routine. [autoRun] routines run their timed steps back to back with the rests. */
+data class StarterRoutine(val name: String, val category: String, val steps: List<StarterStep>, val autoRun: Boolean = false)
 
 /**
  * One version of the built-in content. A pack is applied to a phone exactly once, the first time the app
@@ -15,12 +18,16 @@ data class StarterRoutine(val name: String, val category: String, val steps: Lis
  *
  * [recategorize] maps routine names to a category for routines already on the phone from an earlier pack. It
  * only changes a routine that is still on the default category, so a category the owner chose is kept.
+ *
+ * [describe] maps exercise names to a description for exercises already on the phone; it only fills in an empty
+ * description, so one the owner wrote is kept.
  */
 data class StarterPack(
     val version: Int,
     val exercises: List<Exercise>,
     val routines: List<StarterRoutine>,
     val recategorize: Map<String, String> = emptyMap(),
+    val describe: Map<String, String> = emptyMap(),
 )
 
 object StarterContent {
@@ -32,7 +39,7 @@ object StarterContent {
         Exercise(name = name, category = category, kind = TIMED, minValue = minSeconds, maxValue = maxSeconds, equipment = equipment)
 
     private fun routine(name: String, category: String, vararg steps: Pair<String, Int>) =
-        StarterRoutine(name, category, steps.toList())
+        StarterRoutine(name, category, steps.map { (exercise, amount) -> StarterStep(exercise, amount) })
 
     /** Pack 1: the original common bodyweight and stretch exercises. */
     private val pack1 = StarterPack(
@@ -277,7 +284,7 @@ object StarterContent {
     )
 
     /** All packs, oldest first. Add a new pack here with a higher version to ship new content with an update. */
-    val packs: List<StarterPack> = listOf(pack1, pack2, pack3)
+    val packs: List<StarterPack> = listOf(pack1, pack2, pack3, StarterPack4.pack)
 
     /**
      * The packs a phone still has to receive. A phone that got the first starter list before versions existed has

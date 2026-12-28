@@ -95,6 +95,14 @@ class RoutinesViewModel(app: Application) : AndroidViewModel(app) {
     fun setAmount(routineId: Long, position: Int, amount: Int) {
         viewModelScope.launch { routines.setAmount(routineId, position, amount) }
     }
+
+    fun setRest(routineId: Long, position: Int, seconds: Int) {
+        viewModelScope.launch { routines.setRest(routineId, position, seconds) }
+    }
+
+    fun setAutoRun(routineId: Long, autoRun: Boolean) {
+        viewModelScope.launch { routines.setAutoRun(routineId, autoRun) }
+    }
 }
 
 

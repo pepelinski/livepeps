@@ -67,6 +67,7 @@ fun RoutineEditorScreen(
     var picking by rememberSaveable { mutableStateOf(false) }
     var acting by remember { mutableStateOf<StepRow?>(null) }
     var editingAmount by remember { mutableStateOf<StepRow?>(null) }
+    var editingRest by remember { mutableStateOf<StepRow?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -128,6 +129,18 @@ fun RoutineEditorScreen(
                 )
             }
 
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Run by itself", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "Timed steps start on their own and the next one follows, with the rest you set per step. Reps steps still wait for Next.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(checked = r.autoRun, onCheckedChange = { viewModel.setAutoRun(r.id, it) })
+            }
+
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(vertical = 8.dp)) {
                     if (steps.isEmpty()) {
@@ -142,6 +155,9 @@ fun RoutineEditorScreen(
                             Text("${index + 1}", Modifier.width(28.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                             Text(step.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                             Text(ExerciseFormat.amount(step.kind, step.amount), style = MaterialTheme.typography.titleSmall)
+                            if (r.autoRun && step.restAfter > 0) {
+                                Text("  + ${step.restAfter} s rest", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
@@ -173,6 +189,7 @@ fun RoutineEditorScreen(
                 text = {
                     Column {
                         ActionButton("Change amount") { editingAmount = step; acting = null }
+                        if (r.autoRun) ActionButton("Rest after this step") { editingRest = step; acting = null }
                         ActionButton("Move up", enabled = step.position > 0) { viewModel.moveStep(r.id, step.position, -1); acting = null }
                         ActionButton("Move down", enabled = step.position < steps.lastIndex) { viewModel.moveStep(r.id, step.position, 1); acting = null }
                         ActionButton("Remove", danger = true) { viewModel.removeStep(r.id, step.position); acting = null }
@@ -190,6 +207,17 @@ fun RoutineEditorScreen(
                 suffix = if (step.kind == ExerciseKind.REPS) "reps" else "s",
                 onDismiss = { editingAmount = null },
                 onConfirm = { viewModel.setAmount(r.id, step.position, it); editingAmount = null },
+            )
+        }
+
+        editingRest?.let { step ->
+            NumberDialog(
+                title = "${step.name}: rest after",
+                initial = step.restAfter,
+                range = 0..600,
+                suffix = "s",
+                onDismiss = { editingRest = null },
+                onConfirm = { viewModel.setRest(r.id, step.position, it); editingRest = null },
             )
         }
 

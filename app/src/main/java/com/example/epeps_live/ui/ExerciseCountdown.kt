@@ -40,9 +40,11 @@ fun ExerciseCountdown(
     sound: Boolean,
     vibration: Boolean,
     onFinished: () -> Unit = {},
+    /** Starts counting at once instead of waiting for the Start button (routines that run by themselves). */
+    autoStart: Boolean = false,
 ) {
     val context = LocalContext.current
-    var running by remember(resetKey) { mutableStateOf(false) }
+    var running by remember(resetKey) { mutableStateOf(autoStart) }
     var remaining by remember(resetKey) { mutableIntStateOf(seconds) }
 
     LaunchedEffect(running, resetKey) {

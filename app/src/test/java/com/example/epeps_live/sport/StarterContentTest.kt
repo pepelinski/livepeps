@@ -80,7 +80,8 @@ class StarterContentTest {
                     val exercise = available[name.lowercase()]
                     when {
                         exercise == null -> problems += "${routine.name}: unknown exercise \"$name\""
-                        amount !in exercise.minValue..exercise.maxValue ->
+                        // From pack 4 on a routine may go beyond an exercise's range: the range only steers the gambler.
+                        pack.version <= 3 && amount !in exercise.minValue..exercise.maxValue ->
                             problems += "${routine.name}: $name $amount is outside ${exercise.minValue}-${exercise.maxValue}"
                     }
                 }
@@ -100,13 +101,13 @@ class StarterContentTest {
     @Test
     fun aPhoneFromBeforeVersionsCountsAsVersionOneAndOnlyGetsTheNewPacks() {
         val legacy = SportSettings(starterLoaded = true, starterVersion = 0)
-        assertEquals(listOf(2, 3), StarterContent.pending(legacy).map { it.version })
+        assertEquals(listOf(2, 3, 4), StarterContent.pending(legacy).map { it.version })
     }
 
     @Test
-    fun aPhoneThatHasPackTwoOnlyGetsTheCategoryPack() {
+    fun aPhoneThatHasPackTwoGetsTheCategoryPackAndTheNewerOnes() {
         val withTwo = SportSettings(starterLoaded = true, starterVersion = 2)
-        assertEquals(listOf(3), StarterContent.pending(withTwo).map { it.version })
+        assertEquals(listOf(3, 4), StarterContent.pending(withTwo).map { it.version })
     }
 
     // ---- routine categories ----
@@ -117,7 +118,7 @@ class StarterContentTest {
     fun everyStarterRoutineHasACategoryOtherThanTheDefault() {
         assertTrue(routines.all { it.category.isNotBlank() && it.category != "General" })
         assertEquals(
-            setOf("Cardio", "Strength", "Balance", "Yoga", "Desk"),
+            setOf("Cardio", "Strength", "Balance", "Yoga", "Desk", "Jump rope", "Core"),
             routines.map { it.category }.toSet(),
         )
     }
@@ -137,7 +138,8 @@ class StarterContentTest {
     fun theCategoryPackCoversEveryRoutineAndAddsNothingElse() {
         val pack3 = packs.first { it.version == 3 }
         assertTrue(pack3.exercises.isEmpty() && pack3.routines.isEmpty())
-        assertEquals(routines.associate { it.name to it.category }, pack3.recategorize)
+        // it files the routines of pack 2 that were already on phones; later packs file their own routines themselves
+        assertEquals(packs.first { it.version == 2 }.routines.associate { it.name to it.category }, pack3.recategorize)
     }
 
     @Test
@@ -148,8 +150,9 @@ class StarterContentTest {
 
     @Test
     fun aFutureUpdateOnlyBringsItsOwnNewPack() {
-        val future = packs + StarterPack(version = 4, exercises = emptyList(), routines = emptyList())
-        val current = SportSettings(starterLoaded = true, starterVersion = 3)
-        assertEquals(listOf(4), StarterContent.pending(current, future).map { it.version })
+        val next = packs.last().version + 1
+        val future = packs + StarterPack(version = next, exercises = emptyList(), routines = emptyList())
+        val current = SportSettings(starterLoaded = true, starterVersion = packs.last().version)
+        assertEquals(listOf(next), StarterContent.pending(current, future).map { it.version })
     }
 }

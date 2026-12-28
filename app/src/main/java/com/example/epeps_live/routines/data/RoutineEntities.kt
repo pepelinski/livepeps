@@ -18,6 +18,8 @@ data class Routine(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     @ColumnInfo(defaultValue = DEFAULT_CATEGORY) val category: String = DEFAULT_CATEGORY,
+    /** Timed steps start by themselves and the next step follows when one ends (with the rest between them). */
+    @ColumnInfo(defaultValue = "0") val autoRun: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_CATEGORY = "General"
@@ -43,6 +45,8 @@ data class RoutineStep(
     val position: Int,
     val exerciseId: Long,
     val amount: Int,
+    /** Seconds of rest after this step; only used when the routine runs automatically. */
+    @ColumnInfo(defaultValue = "0") val restAfter: Int = 0,
 )
 
 /** A step joined with its exercise, ready to show and to run. */
@@ -52,6 +56,8 @@ data class StepRow(
     val amount: Int,
     val name: String,
     val kind: ExerciseKind,
+    val restAfter: Int = 0,
+    val description: String = "",
 )
 
 data class RoutineSummary(

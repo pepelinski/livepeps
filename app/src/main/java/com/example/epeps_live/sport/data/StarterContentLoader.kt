@@ -36,14 +36,17 @@ class StarterContentLoader(private val database: AppDatabase) {
         val routineNames = routines.getRoutines().map { it.name.lowercase() }.toMutableSet()
         for (starter in pack.routines) {
             if (starter.name.lowercase() in routineNames) continue
-            val resolved = starter.steps.mapNotNull { (name, amount) -> idByName[name.lowercase()]?.let { it to amount } }
+            val resolved = starter.steps.mapNotNull { step -> idByName[step.name.lowercase()]?.let { it to step } }
             if (resolved.isEmpty()) continue
-            val routineId = routines.insertRoutine(Routine(name = starter.name, category = starter.category))
-            routines.insertSteps(resolved.mapIndexed { index, (exerciseId, amount) -> RoutineStep(routineId, index, exerciseId, amount) })
+            val routineId = routines.insertRoutine(Routine(name = starter.name, category = starter.category, autoRun = starter.autoRun))
+            routines.insertSteps(resolved.mapIndexed { index, (exerciseId, step) -> RoutineStep(routineId, index, exerciseId, step.amount, step.restAfter) })
             routineNames += starter.name.lowercase()
         }
 
         // Routines that arrived with an earlier pack and are still uncategorised get filed now.
         for ((name, category) in pack.recategorize) routines.recategorizeIfDefault(name, category)
+
+        // Descriptions for exercises that have none yet; one the owner wrote is never replaced.
+        for ((name, description) in pack.describe) exercises.describeIfEmpty(name, description)
     }
 }

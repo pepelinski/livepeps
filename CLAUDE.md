@@ -76,6 +76,13 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
 - **Pack 3** adds nothing new: its `recategorize` map files the pack-2 routines already on existing phones under their
   categories (`StarterRoutine.category`, applied by `RoutineDao.recategorizeIfDefault`). A pack can use `recategorize`
   to fix up earlier content without duplicating it.
+- **Pack 4** (2026-12-28, `StarterPack4`): 7 new core exercises (heel taps, reverse plank, plank jacks, hollow rock, windshield wipers,
+  plank with leg lift, side plank leg lift), a description for 100 existing exercises (`StarterPack.describe`, applied only where the
+  description is empty), and six routines that run by themselves: category **Jump rope** (10 min: 9 x 50 s on, 15 s off; 15 min;
+  20 min build-up that grows to 75 s intervals and ends in 30 s and 20 s ones) and category **Core** (runner core in 10 min with no
+  repeats, 15 min and 30 min). Their lengths are checked to the second by `StarterPack4Test`. The core routines are my own; the three
+  videos the owner named could only be read by title, not by their exercise lists. From pack 4 on a routine step may go beyond an
+  exercise's range (the range only steers the gambler).
 - **To ship new content later**: add a `StarterPack` with the next version to `StarterContent.packs`. The unit test
   `StarterContentTest` checks that names are unique, ranges valid, every routine step names a real exercise within
   its range, and which packs a phone still needs.
@@ -115,6 +122,14 @@ Build steps (each committed): 1 library (done), 2 routines (done), 3 gambler (do
   interval timer's `TimerEngine` and the timer's global sound and vibration choice (`ui/ExerciseCountdown`), so the last
   three seconds beep and the end is signalled. The screen stays on. Back / Next / Finish, and a completion screen.
 - The countdown runs only while the screen is on (not as a foreground service): routines are done looking at the phone.
+- **Run by itself** (2026-12-28, database v24): a routine can have the switch **Run by itself** (`routines.autoRun`) and each step
+  a **rest after it** in seconds (`routine_steps.restAfter`, set from the step menu once the switch is on). Then a timed step
+  starts counting as soon as it comes up, a **Rest** countdown with "Next: ..." and **Skip rest** follows, and the next step starts
+  without a tap; the last step has no rest, Next skips a timed step with its rest, a reps step still waits for Next and then
+  rests. The run is logged as finished at the end like any other. Used by the jump rope and core routines of pack 4.
+- **Descriptions**: every exercise has an optional short description (`exercises.description`: where you start and what moves
+  how), edited in the exercise dialog and shown in the library, on the routine run screen and on the gambler's result. Pack 4 fills
+  in the descriptions of the built-in exercises whose name does not say it (only where the exercise has none yet).
 
 ### Exercise library (implemented, package `exercises`)
 - The **shared resource**: `exercises/data` (`Exercise`, `ExerciseDao`, `ExerciseRepository`).
@@ -278,7 +293,7 @@ an optional end time, a title, a colour, and optional connections to habits, tas
 ## Settings (implemented 2026-12-28, package `settings`)
 More tab, **Settings**: one screen of app-wide choices, stored in the database (so they travel with a backup): `app_settings`
 (key / value) and `message_lines` (database v23).
-- **Messages**: how often a message pops up (**Off / Now and then / Often (default) / Always**, `MessageFrequency`), and **Edit the
+- **Messages** (about 150 built-in lines, cheeky and self-ironic): how often a message pops up (**Off / Now and then / Often (default) / Always**, `MessageFrequency`), and **Edit the
   messages**: seven kinds (`MessageKind`: habit done, streak milestone, habit missed, long streak lost, task or goal done, overdue task
   done, overdue reminder), each with its own list of lines to change, add, delete, try out ("Try one" shows it in the message bar) or
   reset. The owner's lines replace the built-in ones of that kind; with none of their own the built-in ones are used. Placeholders:
@@ -421,7 +436,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 23 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 24 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
     spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`, 11 to 12 added `tasks.dueMinutes` and `tasks.showInWidget`, 12 to 13 added `habits.colorIndex` and `category_colors`).

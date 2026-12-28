@@ -50,6 +50,7 @@ fun ExerciseDialog(
     var min by remember { mutableStateOf((initial?.minValue ?: repsDefaults.first).toString()) }
     var max by remember { mutableStateOf((initial?.maxValue ?: repsDefaults.second).toString()) }
     var gear by remember { mutableStateOf(initial?.equipment ?: Exercise.NO_EQUIPMENT) }
+    var description by remember { mutableStateOf(initial?.description.orEmpty()) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     fun chooseKind(new: ExerciseKind) {
@@ -96,6 +97,13 @@ fun ExerciseDialog(
 
                 OutlinedTextField(gear, { gear = it }, label = { Text("Equipment") }, singleLine = true)
                 SuggestionRow(equipment, selected = gear) { gear = it }
+
+                OutlinedTextField(
+                    description, { description = it },
+                    label = { Text("Description (optional)") },
+                    placeholder = { Text("Where you start and what moves how") },
+                    minLines = 2,
+                )
             }
         },
         confirmButton = {
@@ -113,6 +121,7 @@ fun ExerciseDialog(
                             minValue = low,
                             maxValue = high,
                             equipment = gear.trim().ifBlank { Exercise.NO_EQUIPMENT },
+                            description = description.trim(),
                         ),
                     )
                 },

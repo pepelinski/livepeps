@@ -22,6 +22,8 @@ data class Exercise(
     val minValue: Int,
     val maxValue: Int,
     val equipment: String = NO_EQUIPMENT,
+    /** Optional: the starting position and what moves how, as short as possible. */
+    @ColumnInfo(defaultValue = "''") val description: String = "",
 ) {
     companion object {
         const val NO_EQUIPMENT = "None"

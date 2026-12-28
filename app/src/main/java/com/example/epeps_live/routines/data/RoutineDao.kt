@@ -21,6 +21,9 @@ abstract class RoutineDao {
     @Query("SELECT * FROM routines")
     abstract suspend fun getRoutines(): List<Routine>
 
+    @Query("UPDATE routines SET autoRun = :autoRun WHERE id = :id")
+    abstract suspend fun setAutoRun(id: Long, autoRun: Boolean)
+
     @Query("UPDATE routines SET category = :category WHERE id = :id")
     abstract suspend fun setCategory(id: Long, category: String)
 
@@ -29,7 +32,7 @@ abstract class RoutineDao {
     abstract suspend fun recategorizeIfDefault(name: String, category: String, default: String = Routine.DEFAULT_CATEGORY)
 
     @Query(
-        "SELECT s.position AS position, s.exerciseId AS exerciseId, s.amount AS amount, e.name AS name, e.kind AS kind " +
+        "SELECT s.position AS position, s.exerciseId AS exerciseId, s.amount AS amount, e.name AS name, e.kind AS kind, s.restAfter AS restAfter, e.description AS description " +
             "FROM routine_steps s INNER JOIN exercises e ON e.id = s.exerciseId " +
             "WHERE s.routineId = :routineId ORDER BY s.position",
     )

@@ -112,6 +112,14 @@ fun GamblerScreen(viewModel: GamblerViewModel, onSelectTab: (String) -> Unit, on
                                 )
                             }
                             Text(result.exercise.name, fontSize = 36.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            if (result.exercise.description.isNotBlank()) {
+                                Text(
+                                    result.exercise.description,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
                             if (result.exercise.kind == ExerciseKind.TIMED) {
                                 ExerciseCountdown(
                                     seconds = result.amount,

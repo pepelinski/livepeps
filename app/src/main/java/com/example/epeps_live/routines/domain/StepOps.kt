@@ -22,6 +22,9 @@ object StepOps {
     fun setAmount(steps: List<RoutineStep>, position: Int, amount: Int): List<RoutineStep> =
         numbered(ordered(steps).map { if (it.position == position) it.copy(amount = amount) else it })
 
+    fun setRest(steps: List<RoutineStep>, position: Int, seconds: Int): List<RoutineStep> =
+        numbered(ordered(steps).map { if (it.position == position) it.copy(restAfter = seconds.coerceAtLeast(0)) else it })
+
     /** The steps in their current order, by position. */
     private fun ordered(steps: List<RoutineStep>): List<RoutineStep> = steps.sortedBy { it.position }
 

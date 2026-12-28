@@ -1,4 +1,4 @@
-﻿package com.example.epeps_live.data
+package com.example.epeps_live.data
 
 import android.content.Context
 import androidx.room.AutoMigration
@@ -89,6 +89,7 @@ import java.time.LocalDate
         // day_plan becomes per-phase (day_phases, day_phase_plan, day_phase_addons), day_presets.isAddon, habits.reminderDayOffset
         AutoMigration(from = 21, to = 22, spec = DayPhasesMigration::class),
         AutoMigration(from = 22, to = 23), // new tables app_settings, message_lines, task_completions
+        AutoMigration(from = 23, to = 24), // exercises.description, routines.autoRun, routine_steps.restAfter
     ],
     exportSchema = true,
 )
@@ -119,7 +120,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
 
         /** The schema version; every schema change raises it and adds an auto-migration above. */
-        const val VERSION = 23
+        const val VERSION = 24
 
         const val FILE_NAME = "epeps_live.db"
 

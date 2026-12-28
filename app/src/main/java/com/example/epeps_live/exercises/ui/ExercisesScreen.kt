@@ -133,6 +133,9 @@ private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(exercise.name, style = MaterialTheme.typography.bodyLarge)
+            if (exercise.description.isNotBlank()) {
+                Text(exercise.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            }
             if (exercise.equipment != Exercise.NO_EQUIPMENT) {
                 Text(exercise.equipment, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

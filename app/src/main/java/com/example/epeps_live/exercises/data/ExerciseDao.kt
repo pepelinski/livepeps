@@ -27,6 +27,10 @@ abstract class ExerciseDao {
     @Update
     abstract suspend fun update(exercise: Exercise)
 
+    /** Gives a built-in exercise its description, but never overwrites one the owner wrote. */
+    @Query("UPDATE exercises SET description = :description WHERE lower(name) = lower(:name) AND description = ''")
+    abstract suspend fun describeIfEmpty(name: String, description: String)
+
     @Query("DELETE FROM exercises WHERE id = :id")
     abstract suspend fun delete(id: Long)
 

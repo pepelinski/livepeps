@@ -38,6 +38,10 @@ class RoutineRepository(private val dao: RoutineDao) {
 
     suspend fun setAmount(routineId: Long, position: Int, amount: Int) = edit(routineId) { StepOps.setAmount(it, position, amount) }
 
+    suspend fun setRest(routineId: Long, position: Int, seconds: Int) = edit(routineId) { StepOps.setRest(it, position, seconds) }
+
+    suspend fun setAutoRun(id: Long, autoRun: Boolean) = dao.setAutoRun(id, autoRun)
+
     private suspend fun edit(routineId: Long, change: (List<RoutineStep>) -> List<RoutineStep>) {
         editLock.withLock { dao.replaceSteps(routineId, change(dao.getSteps(routineId))) }
     }

@@ -74,6 +74,18 @@ object Encouragement {
         "Streak: protected.",
         "The couch is jealous.",
         "Keep this up and people will start to notice.",
+        "I'd clap, but I'm an app. Consider it clapped.",
+        "Wow. Who are you and what did you do with the snooze button?",
+        "Adulting: 1, procrastination: 0.",
+        "Another win. Don't let it go to your head. (A little is fine.)",
+        "If I had a medal, it would be yours. I have a toast. Enjoy.",
+        "Look at that. Competence, in the wild.",
+        "Brain: lazy. You: not today.",
+        "One for the highlight reel. Which doesn't exist. Yet.",
+        "Honestly? Respect.",
+        "You did the thing. The thing fears you now.",
+        "Who needs motivation when you have spite and a streak?",
+        "Plot twist: you're actually doing this.",
     )
 
     val MILESTONE = listOf(
@@ -81,6 +93,10 @@ object Encouragement {
         "{n} days! I'd high-five you if I had hands.",
         "{n} days straight. Legendary behaviour.",
         "{n} days. Okay, now you're just showing off.",
+        "{n} days in a row. Are you secretly a robot? Teach me.",
+        "{n} days straight. My statistics are blushing.",
+        "{n} days! I'd throw confetti, but my budget is zero pixels.",
+        "{n} days. That's commitment. Or stubbornness. Same thing here.",
     )
 
     val NO = listOf(
@@ -96,12 +112,27 @@ object Encouragement {
         "Alright, alright. Back on the horse tomorrow.",
         "Plot twist: you can do better. You know it.",
         "No judgement. (Some judgement.)",
+        "Bold of you to assume tomorrow-you has more willpower.",
+        "I'd judge you, but I'm a calendar with opinions.",
+        "Well. At least you were honest with me.",
+        "The habit isn't mad. It's just compiling its disappointment.",
+        "Noted. Filed under 'character building'.",
+        "Not your finest hour. Hopefully your finest hour is later.",
+        "Okay, that one's on you. And a bit on me, for not stopping you.",
+        "Tomorrow: same app, new you. Allegedly.",
+        "A tiny setback. A huge chance to be dramatic about it.",
+        "I'll pretend I didn't see that. (I saw that.)",
+        "Even I, a phone app, believe in you. Weird, right?",
+        "Cool. Cool cool cool. Back at it tomorrow.",
     )
 
     val BIG_SLIP_MESSAGES = listOf(
         "{n} days gone, just like that. Tomorrow we rebuild.",
         "Oof. {n} days, over. Deep breath, restart.",
         "That was a {n}-day streak. It lived well.",
+        "{n} days, gone. We don't talk about it. We rebuild.",
+        "RIP {n}-day streak. Gone, not forgotten. Mostly forgotten by Thursday.",
+        "That {n}-day streak had a good run. Now go get a better one.",
     )
 
     val TASK_DONE = listOf(
@@ -114,6 +145,15 @@ object Encouragement {
         "Productivity level: unreasonable.",
         "Smooth. Very smooth.",
         "Chore defeated.",
+        "Done! The to-do list weeps with joy.",
+        "Look who finally did the thing.",
+        "One task down, a lifetime of laundry to go.",
+        "Crossed off. Reward yourself with a snack. A small one.",
+        "Chore: deleted. Dignity: intact.",
+        "Another task bites the dust.",
+        "Well, that wasn't so bad. (It was a bit bad.)",
+        "Task completed. Please hold your applause. Or don't.",
+        "You, a task, and a clear conscience. Beautiful.",
     )
 
     val TASK_LATE = listOf(
@@ -123,6 +163,12 @@ object Encouragement {
         "It took a while, but it's done. Good job.",
         "Better late than guilt-ridden.",
         "Late, but it counts.",
+        "It's done! Late, but fashionably so.",
+        "Procrastination: defeated. Eventually.",
+        "The deadline called. It's willing to forgive you.",
+        "Late is just early with extra suspense.",
+        "You did it! Slowly, but you did it.",
+        "Overdue no more. The guilt can go home.",
     )
 
     val NUDGE = listOf(
@@ -130,5 +176,9 @@ object Encouragement {
         "\"{name}\" has been waiting: {status}. Awkward.",
         "Still no \"{name}\"? ({status})",
         "\"{name}\" misses you. {status}.",
+        "\"{name}\" is {status}. It won't do itself.",
+        "\"{name}\" has been patient: {status}. Don't test it.",
+        "Remember \"{name}\"? It remembers you. ({status})",
+        "\"{name}\": {status}. A friendly poke from your app.",
     )
 }
