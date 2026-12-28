@@ -17,11 +17,15 @@ import java.time.LocalDate
 /** What a block of the day can be connected to. */
 enum class DayLinkType { HABIT, TASK, GOAL }
 
-/** A day layout, such as "Study day" or "Sport day": an ordered list of blocks. */
+/**
+ * A day layout: an ordered list of blocks. A **base** layout is a whole day ("Weekday", "Weekend"); an **add-on** is a few
+ * extra blocks that are merged into the base on the weekdays it is assigned to ("Sport", "Cold dip", "Cooking").
+ */
 @Entity(tableName = "day_presets")
 data class DayPreset(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
+    @ColumnInfo(defaultValue = "0") val isAddon: Boolean = false,
 )
 
 /**
@@ -55,18 +59,55 @@ data class DayBlockLink(
     val targetId: Long,
 )
 
-/** Which layout a weekday uses by default (1 = Monday ... 7 = Sunday). */
-@Entity(tableName = "day_plan")
-data class DayPlanEntry(
-    @PrimaryKey val weekday: Int,
+/**
+ * A phase of life with its own weekly plan, such as "Exam period" or "Lectures". It is active between [startDate] and
+ * [endDate] (either may be empty = open ended). Where several match, the one that started last wins; a phase without
+ * dates is the fallback for days no dated phase covers.
+ */
+@Entity(tableName = "day_phases")
+data class DayPhase(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val startDate: LocalDate? = null,
+    val endDate: LocalDate? = null,
+)
+
+/** The base layout a phase uses on a weekday (1 = Monday ... 7 = Sunday). */
+@Entity(
+    tableName = "day_phase_plan",
+    primaryKeys = ["phaseId", "weekday"],
+    foreignKeys = [
+        ForeignKey(entity = DayPhase::class, parentColumns = ["id"], childColumns = ["phaseId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = DayPreset::class, parentColumns = ["id"], childColumns = ["presetId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("presetId")],
+)
+data class DayPhasePlan(
+    val phaseId: Long,
+    val weekday: Int,
     val presetId: Long,
 )
 
-/** A different layout for one particular date, chosen on that day. */
+/** An add-on layout a phase merges into the day on a weekday. A weekday can have several. */
+@Entity(
+    tableName = "day_phase_addons",
+    primaryKeys = ["phaseId", "weekday", "presetId"],
+    foreignKeys = [
+        ForeignKey(entity = DayPhase::class, parentColumns = ["id"], childColumns = ["phaseId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = DayPreset::class, parentColumns = ["id"], childColumns = ["presetId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("presetId")],
+)
+data class DayPhaseAddon(
+    val phaseId: Long,
+    val weekday: Int,
+    val presetId: Long,
+)
+
+/** A different base layout for one particular date, chosen on that day. 0 = no plan at all that day. */
 @Entity(tableName = "day_overrides")
 data class DayOverride(
     @PrimaryKey val date: LocalDate,
-    /** 0 = no plan at all that day. */
     val presetId: Long,
 )
 
@@ -103,16 +144,12 @@ abstract class DayDao {
     @Query("DELETE FROM day_presets WHERE id = :id")
     abstract suspend fun deletePresetRow(id: Long)
 
-    @Query("DELETE FROM day_plan WHERE presetId = :presetId")
-    abstract suspend fun deletePlanOf(presetId: Long)
-
     @Query("DELETE FROM day_overrides WHERE presetId = :presetId")
     abstract suspend fun deleteOverridesOf(presetId: Long)
 
-    /** The preset goes together with its blocks, links and answers (cascade), and every weekday or date that used it. */
+    /** The layout goes together with its blocks, links, answers and every weekday of a phase that used it (cascade), and the dates that chose it. */
     @Transaction
     open suspend fun deletePreset(id: Long) {
-        deletePlanOf(id)
         deleteOverridesOf(id)
         deletePresetRow(id)
     }
@@ -120,11 +157,11 @@ abstract class DayDao {
     @Query("SELECT * FROM day_blocks WHERE presetId = :presetId ORDER BY startMinutes, id")
     abstract fun observeBlocks(presetId: Long): Flow<List<DayBlock>>
 
+    @Query("SELECT * FROM day_blocks WHERE presetId IN (:presetIds) ORDER BY startMinutes, id")
+    abstract fun observeBlocksOf(presetIds: List<Long>): Flow<List<DayBlock>>
+
     @Query("SELECT * FROM day_blocks WHERE presetId = :presetId ORDER BY startMinutes, id")
     abstract suspend fun getBlocks(presetId: Long): List<DayBlock>
-
-    @Query("SELECT COUNT(*) FROM day_blocks WHERE presetId = :presetId")
-    abstract suspend fun countBlocks(presetId: Long): Int
 
     @Insert
     abstract suspend fun insertBlock(block: DayBlock): Long
@@ -137,6 +174,9 @@ abstract class DayDao {
 
     @Query("SELECT l.* FROM day_block_links l JOIN day_blocks b ON b.id = l.blockId WHERE b.presetId = :presetId")
     abstract fun observeLinks(presetId: Long): Flow<List<DayBlockLink>>
+
+    @Query("SELECT l.* FROM day_block_links l JOIN day_blocks b ON b.id = l.blockId WHERE b.presetId IN (:presetIds)")
+    abstract fun observeLinksOf(presetIds: List<Long>): Flow<List<DayBlockLink>>
 
     @Query("SELECT l.* FROM day_block_links l JOIN day_blocks b ON b.id = l.blockId WHERE b.presetId = :presetId")
     abstract suspend fun getLinks(presetId: Long): List<DayBlockLink>
@@ -156,10 +196,11 @@ abstract class DayDao {
         return id
     }
 
-    /** A copy of a preset with all its blocks and their links, under a new name. Returns the new preset's id. */
+    /** A copy of a layout with all its blocks and their links, under a new name. Returns the new layout's id. */
     @Transaction
     open suspend fun duplicatePreset(presetId: Long, newName: String): Long {
-        val copy = insertPreset(DayPreset(name = newName))
+        val original = getPreset(presetId)
+        val copy = insertPreset(DayPreset(name = newName, isAddon = original?.isAddon ?: false))
         val links = getLinks(presetId).groupBy { it.blockId }
         for (block in getBlocks(presetId)) {
             val newBlock = insertBlock(block.copy(id = 0, presetId = copy))
@@ -168,14 +209,58 @@ abstract class DayDao {
         return copy
     }
 
-    @Query("SELECT * FROM day_plan")
-    abstract fun observePlan(): Flow<List<DayPlanEntry>>
+    // Phases and their weekly plans
+
+    @Query("SELECT * FROM day_phases ORDER BY startDate IS NULL, startDate, id")
+    abstract fun observePhases(): Flow<List<DayPhase>>
+
+    @Query("SELECT * FROM day_phases WHERE id = :id")
+    abstract fun observePhase(id: Long): Flow<DayPhase?>
+
+    @Insert
+    abstract suspend fun insertPhase(phase: DayPhase): Long
+
+    @Update
+    abstract suspend fun updatePhase(phase: DayPhase)
+
+    @Query("SELECT * FROM day_phases WHERE id = :id")
+    abstract suspend fun getPhase(id: Long): DayPhase?
+
+    @Query("DELETE FROM day_phases WHERE id = :id")
+    abstract suspend fun deletePhase(id: Long)
+
+    @Query("SELECT * FROM day_phase_plan")
+    abstract fun observePhasePlan(): Flow<List<DayPhasePlan>>
+
+    @Query("SELECT * FROM day_phase_plan WHERE phaseId = :phaseId")
+    abstract suspend fun getPhasePlan(phaseId: Long): List<DayPhasePlan>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun upsertPlan(entry: DayPlanEntry)
+    abstract suspend fun upsertPhasePlan(entry: DayPhasePlan)
 
-    @Query("DELETE FROM day_plan WHERE weekday = :weekday")
-    abstract suspend fun deletePlan(weekday: Int)
+    @Query("DELETE FROM day_phase_plan WHERE phaseId = :phaseId AND weekday = :weekday")
+    abstract suspend fun deletePhasePlan(phaseId: Long, weekday: Int)
+
+    @Query("SELECT * FROM day_phase_addons")
+    abstract fun observePhaseAddons(): Flow<List<DayPhaseAddon>>
+
+    @Query("SELECT * FROM day_phase_addons WHERE phaseId = :phaseId")
+    abstract suspend fun getPhaseAddons(phaseId: Long): List<DayPhaseAddon>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertPhaseAddon(entry: DayPhaseAddon)
+
+    @Query("DELETE FROM day_phase_addons WHERE phaseId = :phaseId AND weekday = :weekday AND presetId = :presetId")
+    abstract suspend fun deletePhaseAddon(phaseId: Long, weekday: Int, presetId: Long)
+
+    /** A copy of a phase with its whole weekly plan and add-ons, under a new name and without dates. */
+    @Transaction
+    open suspend fun duplicatePhase(phaseId: Long, newName: String): Long {
+        val copy = insertPhase(DayPhase(name = newName))
+        getPhasePlan(phaseId).forEach { upsertPhasePlan(it.copy(phaseId = copy)) }
+        getPhaseAddons(phaseId).forEach { insertPhaseAddon(it.copy(phaseId = copy)) }
+        return copy
+    }
 
     @Query("SELECT * FROM day_overrides")
     abstract fun observeOverrides(): Flow<List<DayOverride>>
@@ -200,27 +285,48 @@ class DayRepository(private val dao: DayDao) {
     fun observePresets(): Flow<List<DayPreset>> = dao.observePresets()
     fun observePreset(id: Long): Flow<DayPreset?> = dao.observePreset(id)
     fun observeBlocks(presetId: Long): Flow<List<DayBlock>> = dao.observeBlocks(presetId)
+    fun observeBlocksOf(presetIds: List<Long>): Flow<List<DayBlock>> = dao.observeBlocksOf(presetIds)
     fun observeLinks(presetId: Long): Flow<List<DayBlockLink>> = dao.observeLinks(presetId)
-    fun observePlan(): Flow<List<DayPlanEntry>> = dao.observePlan()
+    fun observeLinksOf(presetIds: List<Long>): Flow<List<DayBlockLink>> = dao.observeLinksOf(presetIds)
+    fun observePhases(): Flow<List<DayPhase>> = dao.observePhases()
+    fun observePhase(id: Long): Flow<DayPhase?> = dao.observePhase(id)
+    fun observePhasePlan(): Flow<List<DayPhasePlan>> = dao.observePhasePlan()
+    fun observePhaseAddons(): Flow<List<DayPhaseAddon>> = dao.observePhaseAddons()
     fun observeOverrides(): Flow<List<DayOverride>> = dao.observeOverrides()
     fun observeStates(date: LocalDate): Flow<List<DayBlockStateRow>> = dao.observeStates(date)
 
-    suspend fun createPreset(name: String): Long = dao.insertPreset(DayPreset(name = name.trim().ifBlank { "New layout" }))
+    suspend fun createPreset(name: String, isAddon: Boolean): Long =
+        dao.insertPreset(DayPreset(name = name.trim().ifBlank { if (isAddon) "New add-on" else "New layout" }, isAddon = isAddon))
+
     suspend fun renamePreset(id: Long, name: String) {
         dao.getPreset(id)?.let { dao.updatePreset(it.copy(name = name)) }
     }
+
+    suspend fun setAddon(id: Long, isAddon: Boolean) {
+        dao.getPreset(id)?.let { dao.updatePreset(it.copy(isAddon = isAddon)) }
+    }
+
     suspend fun duplicatePreset(id: Long, newName: String): Long = dao.duplicatePreset(id, newName)
     suspend fun deletePreset(id: Long) = dao.deletePreset(id)
 
     suspend fun saveBlock(block: DayBlock, links: List<Pair<DayLinkType, Long>>): Long = dao.saveBlock(block, links)
     suspend fun deleteBlock(id: Long) = dao.deleteBlock(id)
 
-    /** [presetId] null clears the weekday. */
-    suspend fun setPlan(weekday: Int, presetId: Long?) {
-        if (presetId == null) dao.deletePlan(weekday) else dao.upsertPlan(DayPlanEntry(weekday, presetId))
+    suspend fun createPhase(name: String): Long = dao.insertPhase(DayPhase(name = name.trim().ifBlank { "New phase" }))
+    suspend fun updatePhase(phase: DayPhase) = dao.updatePhase(phase)
+    suspend fun deletePhase(id: Long) = dao.deletePhase(id)
+    suspend fun duplicatePhase(id: Long, newName: String): Long = dao.duplicatePhase(id, newName)
+
+    /** The base layout of a phase's weekday; [presetId] null clears it. */
+    suspend fun setPlan(phaseId: Long, weekday: Int, presetId: Long?) {
+        if (presetId == null) dao.deletePhasePlan(phaseId, weekday) else dao.upsertPhasePlan(DayPhasePlan(phaseId, weekday, presetId))
     }
 
-    /** [presetId] null goes back to the weekday's layout; 0 means no plan for that date. */
+    suspend fun setAddon(phaseId: Long, weekday: Int, presetId: Long, on: Boolean) {
+        if (on) dao.insertPhaseAddon(DayPhaseAddon(phaseId, weekday, presetId)) else dao.deletePhaseAddon(phaseId, weekday, presetId)
+    }
+
+    /** [presetId] null goes back to the plan; 0 means no plan for that date. */
     suspend fun setOverride(date: LocalDate, presetId: Long?) {
         if (presetId == null) dao.deleteOverride(date) else dao.upsertOverride(DayOverride(date, presetId))
     }

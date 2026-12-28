@@ -3,6 +3,7 @@ package com.example.epeps_live.day.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,9 +47,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.epeps_live.data.Today
 import com.example.epeps_live.day.domain.BlockState
 import com.example.epeps_live.day.domain.DayLogic
 import com.example.epeps_live.habits.ui.noColor
@@ -56,23 +61,33 @@ import com.example.epeps_live.ui.ColorPalette
 import com.example.epeps_live.ui.MainBottomBar
 import com.example.epeps_live.ui.tintedCardColors
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 
 private val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)
+private val shortDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
+
+/** How far a finger has to travel sideways to count as a swipe. */
+private const val SWIPE_DISTANCE = 140f
 
 /**
- * Today as the layout planned for it: a timeline of blocks. Tap a block once for done, twice for no, a third time to
- * open it again. A block connected to habits, a task or a goal passes the answer on. The block going on now is outlined.
+ * A day as the layout planned for it: a timeline of blocks. Tap a block once for done, twice for no, a third time to
+ * open it again; a block connected to habits, a task or a goal passes the answer on. Swipe sideways (or use the arrows)
+ * to go to the day before or after: past days can still be answered, days ahead only show the plan. The block going on
+ * now is outlined.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DayScreen(viewModel: DayViewModel, onSelectTab: (String) -> Unit, onOpenLayouts: () -> Unit) {
     val day by viewModel.day.collectAsStateWithLifecycle()
     val presets by viewModel.presets.collectAsStateWithLifecycle()
+    val offset by viewModel.dayOffset.collectAsStateWithLifecycle()
     var nowMinutes by remember { mutableIntStateOf(LocalTime.now().let { it.hour * 60 + it.minute }) }
     val listState = rememberLazyListState()
+    var drag by remember { mutableFloatStateOf(0f) }
 
     // The "now" marker follows the clock.
     LaunchedEffect(Unit) {
@@ -83,71 +98,95 @@ fun DayScreen(viewModel: DayViewModel, onSelectTab: (String) -> Unit, onOpenLayo
         }
     }
 
-    val blocks = day?.blocks.orEmpty()
-    val currentIndex = DayLogic.currentIndex(blocks.map { it.block }, nowMinutes)
-    // Open the screen at the block that is going on.
-    var scrolled by remember { mutableStateOf(false) }
-    LaunchedEffect(blocks.size, currentIndex) {
-        if (!scrolled && blocks.isNotEmpty()) {
-            currentIndex?.let { listState.scrollToItem((it + 1).coerceAtMost(blocks.size)) }
-            scrolled = true
+    val ui = day
+    val blocks = ui?.blocks.orEmpty()
+    val isToday = offset == 0
+    val currentIndex = if (isToday) DayLogic.currentIndex(blocks.map { it.block }, nowMinutes) else null
+    // Open the screen at the block that is going on, and start at the top on any other day.
+    var scrolledFor by remember { mutableStateOf<LocalDate?>(null) }
+    LaunchedEffect(ui?.date, blocks.size, currentIndex) {
+        if (ui != null && scrolledFor != ui.date && blocks.isNotEmpty()) {
+            listState.scrollToItem(if (currentIndex != null) (currentIndex + 1).coerceAtMost(blocks.size) else 0)
+            scrolledFor = ui.date
         }
     }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Today") },
+                title = { Text("Day") },
                 actions = { TextButton(onClick = onOpenLayouts) { Text("Layouts") } },
             )
         },
         bottomBar = { MainBottomBar("day", onSelectTab) },
     ) { padding ->
-        val ui = day
         if (ui == null) {
             Box(Modifier.fillMaxSize().padding(padding))
             return@Scaffold
         }
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            state = listState,
-            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        val readOnly = ui.date.isAfter(Today.flow.value)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { drag = 0f },
+                        onDragEnd = {
+                            if (drag > SWIPE_DISTANCE) viewModel.shiftDay(-1) else if (drag < -SWIPE_DISTANCE) viewModel.shiftDay(1)
+                            drag = 0f
+                        },
+                        onDragCancel = { drag = 0f },
+                        onHorizontalDrag = { _, amount -> drag += amount },
+                    )
+                },
         ) {
-            item(key = "header") {
-                Header(
-                    dateText = ui.date.format(dateFormat),
-                    presetName = ui.presetName,
-                    presets = presets.map { it.id to it.name },
-                    activeId = ui.presetId,
-                    done = blocks.count { it.state == BlockState.DONE },
-                    total = blocks.size,
-                    onPick = viewModel::useForToday,
-                )
-            }
-            if (ui.presetId == null) {
-                item(key = "empty") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 16.dp)) {
-                        Text("No layout for today.", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Pick one above for today only, or open Layouts to plan your weekdays.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Button(onClick = onOpenLayouts) { Text("Open Layouts") }
-                    }
-                }
-            } else if (blocks.isEmpty()) {
-                item(key = "noblocks") {
-                    Text(
-                        "This layout has no blocks yet. Add some in Layouts.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 16.dp),
+            LazyColumn(
+                Modifier.fillMaxSize().graphicsLayer { translationX = drag * 0.35f },
+                state = listState,
+                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item(key = "header") {
+                    Header(
+                        date = ui.date,
+                        offset = offset,
+                        title = ui.title,
+                        phaseName = ui.phaseName,
+                        presets = presets.filter { !it.isAddon }.map { it.id to it.name },
+                        activeBaseId = ui.baseId,
+                        done = blocks.count { it.state == BlockState.DONE },
+                        total = blocks.size,
+                        onShift = viewModel::shiftDay,
+                        onToday = viewModel::goToToday,
+                        onPick = viewModel::useForChosenDay,
                     )
                 }
-            }
-            items(blocks, key = { it.block.id }) { item ->
-                BlockCard(item, isCurrent = currentIndex != null && blocks.getOrNull(currentIndex) == item) { viewModel.tap(item) }
+                if (ui.title == null) {
+                    item(key = "empty") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 16.dp)) {
+                            Text("Nothing planned for this day.", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                if (ui.phaseName == null) "No phase is in force on this date. Open Layouts to set up a phase and its weekly plan."
+                                else "The phase \"${ui.phaseName}\" has no layout for this weekday. Pick one above for this day, or open Layouts.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Button(onClick = onOpenLayouts) { Text("Open Layouts") }
+                        }
+                    }
+                } else if (blocks.isEmpty()) {
+                    item(key = "noblocks") {
+                        Text("These layouts have no blocks yet. Add some in Layouts.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 16.dp))
+                    }
+                }
+                items(blocks, key = { it.block.id }) { item ->
+                    BlockCard(
+                        item,
+                        isCurrent = currentIndex != null && blocks.getOrNull(currentIndex) == item,
+                        readOnly = readOnly,
+                    ) { viewModel.tap(item) }
+                }
             }
         }
     }
@@ -155,33 +194,55 @@ fun DayScreen(viewModel: DayViewModel, onSelectTab: (String) -> Unit, onOpenLayo
 
 @Composable
 private fun Header(
-    dateText: String,
-    presetName: String?,
+    date: LocalDate,
+    offset: Int,
+    title: String?,
+    phaseName: String?,
     presets: List<Pair<Long, String>>,
-    activeId: Long?,
+    activeBaseId: Long?,
     done: Int,
     total: Int,
+    onShift: (Int) -> Unit,
+    onToday: () -> Unit,
     onPick: (Long?) -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
+    val relative = DayLogic.relativeName(date, date.minusDays(offset.toLong()))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(dateText, style = MaterialTheme.typography.headlineSmall)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { onShift(-1) }) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(relative ?: date.format(dateFormat), style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    if (relative != null) date.format(dateFormat) else date.format(shortDateFormat),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = { onShift(1) }) { Text("›", style = MaterialTheme.typography.headlineMedium) }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box {
-                OutlinedButton(onClick = { menu = true }) { Text((presetName ?: "No layout") + "  ▾") }
+                OutlinedButton(onClick = { menu = true }) { Text((title ?: "No layout") + "  ▾") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     presets.forEach { (id, name) ->
                         DropdownMenuItem(
-                            text = { Text(if (id == activeId) "$name (today)" else name) },
+                            text = { Text(if (id == activeBaseId) "$name (now)" else name) },
                             onClick = { menu = false; onPick(id) },
                         )
                     }
-                    DropdownMenuItem(text = { Text("No plan today") }, onClick = { menu = false; onPick(0L) })
-                    DropdownMenuItem(text = { Text("Back to the weekday's layout") }, onClick = { menu = false; onPick(null) })
+                    DropdownMenuItem(text = { Text("No plan this day") }, onClick = { menu = false; onPick(0L) })
+                    DropdownMenuItem(text = { Text("Back to the weekly plan") }, onClick = { menu = false; onPick(null) })
                 }
             }
-            if (total > 0) {
-                Text("$done of $total done", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (offset != 0) OutlinedButton(onClick = onToday) { Text("Today") }
+        }
+        if (phaseName != null || total > 0) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(phaseName ?: "", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                if (total > 0) {
+                    Text("$done of $total done", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         if (total > 0) {
@@ -191,12 +252,17 @@ private fun Header(
 }
 
 @Composable
-private fun BlockCard(item: DayBlockUi, isCurrent: Boolean, onTap: () -> Unit) {
+private fun BlockCard(item: DayBlockUi, isCurrent: Boolean, readOnly: Boolean, onTap: () -> Unit) {
     val block = item.block
     val accent = ColorPalette.color(block.colorIndex) ?: MaterialTheme.colorScheme.outlineVariant
-    val dim = if (item.state == BlockState.PENDING) 1f else 0.72f
+    val dim = when {
+        readOnly -> 0.6f
+        item.state == BlockState.PENDING -> 1f
+        else -> 0.72f
+    }
     Card(
         onClick = onTap,
+        enabled = !readOnly,
         modifier = Modifier.fillMaxWidth().alpha(dim),
         colors = tintedCardColors(block.colorIndex),
         border = if (isCurrent) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
@@ -221,7 +287,7 @@ private fun BlockCard(item: DayBlockUi, isCurrent: Boolean, onTap: () -> Unit) {
                     )
                 }
             }
-            StateMark(item.state, Modifier.padding(end = 16.dp))
+            if (!readOnly) StateMark(item.state, Modifier.padding(end = 16.dp))
         }
     }
 }

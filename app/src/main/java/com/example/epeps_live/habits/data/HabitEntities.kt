@@ -51,6 +51,8 @@ data class Habit(
     @ColumnInfo(defaultValue = "0") val reminderFade: Boolean = false,
     /** The minimum days between reminders that fading asks for right now; 1 = no fading yet. Kept up to date by the app. */
     @ColumnInfo(defaultValue = "1") val fadeIntervalDays: Int = 1,
+    /** 0: the reminder asks about today. -1: it asks about yesterday (something done late in the evening, answered the next morning). */
+    @ColumnInfo(defaultValue = "0") val reminderDayOffset: Int = 0,
 )
 
 /** Days between reminders: the manual setting, or what fading asks for when that is larger. */
@@ -64,6 +66,7 @@ data class ReminderSettings(
     val silent: Boolean,
     val intervalDays: Int,
     val fade: Boolean = false,
+    val askAboutYesterday: Boolean = false,
 )
 
 fun Habit.reminderSettings() = ReminderSettings(
@@ -73,6 +76,7 @@ fun Habit.reminderSettings() = ReminderSettings(
     silent = reminderSilent,
     intervalDays = reminderIntervalDays,
     fade = reminderFade,
+    askAboutYesterday = reminderDayOffset < 0,
 )
 
 /** One row per habit and day. No row means the day is unanswered. */

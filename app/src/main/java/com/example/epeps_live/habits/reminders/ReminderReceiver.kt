@@ -45,7 +45,9 @@ class ReminderReceiver : BroadcastReceiver() {
         val habit = repository.getHabit(habitId) ?: return
         if (habit.archived || !habit.reminderEnabled) return
         val today = LocalDate.now()
-        if (!repository.hasAnswer(habitId, today)) NotificationHelper.show(context, habit, today)
+        // Some habits ask about yesterday (done late in the evening, answered the next morning).
+        val asked = today.plusDays(habit.reminderDayOffset.toLong())
+        if (!repository.hasAnswer(habitId, asked)) NotificationHelper.show(context, habit, asked)
         // Record this firing first so tapering counts from today, then schedule the next one.
         val reminded = repository.markReminded(habitId, today) ?: return
         // The next reminder follows the streak as it is now (fading), not as it was when this alarm was set.

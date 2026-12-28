@@ -245,24 +245,34 @@ steps before the due date**; and a **home-screen widget** so the app need not be
 ## Day view (implemented 2026-12-28, package `day`)
 The first tab and the start screen: **today as the layout planned for it**. A layout (preset) is a list of **blocks**: a start time,
 an optional end time, a title, a colour, and optional connections to habits, tasks and weekly goals (several of each allowed).
-- **Which layout today**: the weekly plan (`day_plan`, one layout per weekday, set on the Layouts screen) unless today has its own
-  (`day_overrides`, picked from the layout button on the Day screen: another layout, "No plan today", or back to the weekday's).
-  `DayLogic.presetFor`. Layouts can be created, renamed, **duplicated** (to make variants) and deleted; blocks are added and edited in
-  a dialog (title, start, end, colour, chips for the habits / tasks / goals to connect).
+- **Phases, base layouts and add-ons (database v22)**: a **layout** is either a **base** (a whole day: "Weekday", "Weekend") or an
+  **add-on** (a few extra blocks merged into the base on chosen weekdays: "Sport", "Cold dip", "Cooking"; the Add-on switch in the layout
+  editor). A **phase** (`day_phases`: name, optional start and end date) holds its own weekly plan: per weekday one base layout
+  (`day_phase_plan`) and any number of add-ons (`day_phase_addons`). The phase in force on a date is the one whose dates include it;
+  where several match the one that started last wins, and a phase without dates is only the fallback (`DayLogic.activePhase`). So a Monday
+  automatically becomes "Weekday + Sport", and when lectures start another phase takes over with a different plan (phases can be
+  duplicated). A date can have its own base layout or "No plan" (`day_overrides`, chosen with the layout button on the Day screen; the
+  add-ons of the weekday still apply). `DayLogic.plannedFor`. Layouts can be created, renamed, duplicated and deleted.
+- **Swiping**: swipe sideways (or use the arrows) to go to the day before or after; "Today" jumps back. Past days can be answered (habits,
+  goals and tasks are answered for that date), days ahead only show the plan (greyed, no tapping).
 - **Tapping a block**: once = done, twice = no, three times = open again. A block connected to habits passes the answer to every
-  one of them for today (yes / no / cleared, with the same side effects as on the Habits tab: pending notification dismissed, fading
+  one of them for that day (yes / no / cleared, with the same side effects as on the Habits tab: pending notification dismissed, fading
   brought up to date) and **shows what the habits say**, so answering a habit elsewhere updates the block (all yes = done, any no = no,
-  else open). A connected goal is ticked for today (and un-ticked when the block leaves "done"); a connected task is marked done when
+  else open). A connected goal is ticked for that day (and un-ticked when the block leaves "done"); a connected task is marked done when
   the block turns done (that is not undone by tapping on). A block with nothing connected just stores its answer for the date
-  (`day_block_states`). Today's progress ("4 of 14 done") and the block going on now (outlined; the screen opens scrolled to it).
-- Data (database v21): `day_presets`, `day_blocks` (preset, start, end or -1, title, colour), `day_block_links` (block, HABIT / TASK /
-  GOAL, target id), `day_plan`, `day_overrides` (preset 0 = no plan), `day_block_states`. Deleting a layout removes its blocks, links,
-  answers and the weekdays / dates that used it.
-- Seeded on the owner's phone (2026-12-28) from the agreed ideal day: layouts **Study day**, **Sport day** (+ ASVZ 16:30), **Cold dip day**
-  (+ Cold dip 16:30, Cook dinner 18:00), **Cooking day** (+ Cook dinner 17:00); Mon / Wed / Fri Sport day, Tue Cold dip day, Thu Cooking
-  day, Sat and Sun none.
+  (`day_block_states`). Progress ("4 of 14 done") and the block going on now (outlined; the screen opens scrolled to it).
+- **Habits that ask about yesterday** (`Habit.reminderDayOffset = -1`, switch "Asks about yesterday" in the Reminder card): the reminder
+  and its Yes / No buttons answer the previous day. Used for Journal: the block "Journal (phone off)" sits in the evening of day D, and the
+  next morning the notification (or swiping the Day view back to D) answers it for D.
+- Data: `day_presets` (name, isAddon), `day_blocks` (preset, start, end or -1, title, colour), `day_block_links` (block, HABIT / TASK / GOAL,
+  target id), `day_phases`, `day_phase_plan`, `day_phase_addons`, `day_overrides` (preset 0 = no plan), `day_block_states`. Deleting a layout
+  removes its blocks, links, answers and the weekdays of phases that used it.
+- Seeded on the owner's phone (2026-12-28): phase **Learning period** from 28 Dec 2026, no end. Base layouts **Weekday** (up 05:00, core workout,
+  cold shower, breakfast, transport 06:30, study 07:00-11:00, lunch and walk, study 12:30-16:00, day check 19:30, wind-down 20:15, journal
+  20:30, bed 20:45, sleep 21:00) and **Weekend** (a gentler draft, to be corrected by the owner); add-ons **Sport** (ASVZ 16:30, Mon / Wed /
+  Fri), **Cold dip** (16:30, Tue) and **Cooking** (18:00, Tue / Thu / Sun). Mon-Fri Weekday, Sat and Sun Weekend.
 - **Not built**: notifications driven by the blocks (habits keep their own reminders), quantity habits in a block (tap sets the target),
-  a way to un-do a task through the block.
+  a way to un-do a task through the block, a Lectures phase (to be defined by the owner).
 
 ## Messages (implemented 2026-10-25, package `feedback`)
 - Small encouraging / disappointed lines when a habit is answered or a task is done. `Encouragement` is pure and unit
@@ -398,7 +408,7 @@ Computing from the log keeps history edits consistent and gives the leaderboard 
 ### Data model (Room)
 - `Habit(id, name, question, mode: DO|AVOID, type: YES_NO, reminderEnabled, reminderMinutes, reminderDays, createdAt, archived, archivedAt)`
   - `reminderDays` is a bitmask, bit 0 = Monday. Also `reminderSilent`, `reminderIntervalDays`, `lastReminderDate`.
-  - Database is at version 21 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
+  - Database is at version 22 (auto-migrations: 1 to 2 added `archivedAt`, 2 to 3 added the three reminder fields,
     3 to 4 added the `review_settings` table, 4 to 5 added the timer tables, 5 to 6 moved sound / vibration out of
     `timer_presets` into `timer_settings` and added `isDraft` (the column removal uses the `TimerAlertsMigration`
     spec), 6 to 7 added `exercises` and `sport_settings`, 7 to 8 added `routines` and `routine_steps`, 8 to 9 added `sport_settings.starterVersion`, 9 to 10 added `routines.category`, 10 to 11 added `tasks`, 11 to 12 added `tasks.dueMinutes` and `tasks.showInWidget`, 12 to 13 added `habits.colorIndex` and `category_colors`).
@@ -471,6 +481,7 @@ once. The card shows "Right now: every 3rd day" (or when fading starts).
 - `habits/reminders` alarm scheduling, receivers, notifications
 - `ui/theme` template theme
 - `MainActivity.kt` navigation host
+
 
 
 

@@ -310,6 +310,12 @@ private fun ReminderCard(
 
                 DayPicker(s.days) { onChange(s.copy(days = it)) }
 
+                SwitchRow(
+                    "Asks about yesterday",
+                    "For something done late in the evening and answered the next morning: the answer counts for the day before",
+                    s.askAboutYesterday,
+                ) { onChange(s.copy(askAboutYesterday = it)) }
+
                 TaperSlider(s.intervalDays) { onChange(s.copy(intervalDays = it)) }
 
                 SwitchRow("Fade automatically", "Rarer as your streak grows: " + ReminderFade.describe() + ". A no brings them back.", s.fade) {

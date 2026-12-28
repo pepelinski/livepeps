@@ -132,6 +132,7 @@ class MainActivity : ComponentActivity() {
                             dayViewModel,
                             onBack = { nav.popBackStack() },
                             onOpenPreset = { nav.navigate("day/layout/$it") },
+                            onOpenPhase = { nav.navigate("day/phase/$it") },
                         )
                     }
                     composable(
@@ -143,6 +144,17 @@ class MainActivity : ComponentActivity() {
                             viewModel = dayViewModel,
                             onBack = { nav.popBackStack() },
                             onOpenPreset = { nav.navigate("day/layout/$it") { popUpTo("day/layouts") } },
+                        )
+                    }
+                    composable(
+                        "day/phase/{id}",
+                        arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                    ) { entry ->
+                        com.example.epeps_live.day.ui.DayPhaseEditorScreen(
+                            phaseId = entry.arguments?.getLong("id") ?: -1L,
+                            viewModel = dayViewModel,
+                            onBack = { nav.popBackStack() },
+                            onOpenPhase = { nav.navigate("day/phase/$it") { popUpTo("day/layouts") } },
                         )
                     }
                     composable("habits") {
@@ -321,6 +333,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_DESTINATION = "destination"
     }
 }
+
 
 
 

@@ -157,6 +157,7 @@ class HabitRepository(private val dao: HabitDao) {
             reminderSilent = settings.silent,
             reminderIntervalDays = settings.intervalDays,
             reminderFade = settings.fade,
+            reminderDayOffset = if (settings.askAboutYesterday) -1 else 0,
         ).also { dao.updateHabit(it) }
     }
 

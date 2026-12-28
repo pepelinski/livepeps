@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.DeleteColumn
+import androidx.room.DeleteTable
 import androidx.room.migration.AutoMigrationSpec
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -26,7 +27,9 @@ import com.example.epeps_live.day.data.DayBlockLink
 import com.example.epeps_live.day.data.DayBlockStateRow
 import com.example.epeps_live.day.data.DayDao
 import com.example.epeps_live.day.data.DayOverride
-import com.example.epeps_live.day.data.DayPlanEntry
+import com.example.epeps_live.day.data.DayPhase
+import com.example.epeps_live.day.data.DayPhaseAddon
+import com.example.epeps_live.day.data.DayPhasePlan
 import com.example.epeps_live.day.data.DayPreset
 import com.example.epeps_live.goals.data.Goal
 import com.example.epeps_live.goals.data.GoalCompletion
@@ -53,7 +56,7 @@ import java.time.LocalDate
         Routine::class, RoutineStep::class,
         Task::class, CategoryColor::class,
         Goal::class, GoalCompletion::class, WorkoutLog::class,
-        DayPreset::class, DayBlock::class, DayBlockLink::class, DayPlanEntry::class, DayOverride::class, DayBlockStateRow::class,
+        DayPreset::class, DayBlock::class, DayBlockLink::class, DayPhase::class, DayPhasePlan::class, DayPhaseAddon::class, DayOverride::class, DayBlockStateRow::class,
     ],
     version = AppDatabase.VERSION,
     autoMigrations = [
@@ -78,6 +81,8 @@ import java.time.LocalDate
         AutoMigration(from = 18, to = 19), // habits.target, habits.unit
         AutoMigration(from = 19, to = 20), // habits.reminderFade, habits.fadeIntervalDays
         AutoMigration(from = 20, to = 21), // new tables day_presets, day_blocks, day_block_links, day_plan, day_overrides, day_block_states
+        // day_plan becomes per-phase (day_phases, day_phase_plan, day_phase_addons), day_presets.isAddon, habits.reminderDayOffset
+        AutoMigration(from = 21, to = 22, spec = DayPhasesMigration::class),
     ],
     exportSchema = true,
 )
@@ -107,7 +112,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
 
         /** The schema version; every schema change raises it and adds an auto-migration above. */
-        const val VERSION = 21
+        const val VERSION = 22
 
         const val FILE_NAME = "epeps_live.db"
 
@@ -118,6 +123,10 @@ abstract class AppDatabase : RoomDatabase() {
         }
     }
 }
+
+/** The single weekly plan (day_plan) is replaced by one plan per phase; the plan is rebuilt in the new tables. */
+@DeleteTable.Entries(DeleteTable(tableName = "day_plan"))
+class DayPhasesMigration : AutoMigrationSpec
 
 /** Sound and vibration are no longer per preset; they became timer-wide settings. */
 @DeleteColumn.Entries(
@@ -133,6 +142,7 @@ class Converters {
     @TypeConverter
     fun toEpochDay(date: LocalDate?): Long? = date?.toEpochDay()
 }
+
 
 
 
